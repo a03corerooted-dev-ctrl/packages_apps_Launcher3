@@ -1,0 +1,73 @@
+name: Launcher3QuickStep Runner Preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-runner:
+    name: Inspect GitHub-hosted runner capacity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect baseline resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== CPU ==="
+          nproc
+          echo "=== MEMORY ==="
+          free -h
+          echo "=== DISK BEFORE CLEANUP ==="
+          df -h /
+          df -h "$GITHUB_WORKSPACE"
+          echo "=== LARGE PREINSTALLED DIRECTORIES ==="
+          for path in /usr/local/lib/android /opt/hostedtoolcache /usr/share/dotnet /usr/local/share/boost /opt/ghc /usr/local/.ghcup /var/lib/docker; do
+            if [ -e "$path" ]; then
+              sudo du -sh "$path" 2>/dev/null || true
+            fi
+          done
+
+      - name: Remove unused preinstalled SDKs and caches
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Remove only large toolchains not required by the planned Linux/Soong build.
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/.ghcup
+          sudo docker system prune -af --volumes || true
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          echo "=== DISK AFTER CLEANUP ==="
+          df -h /
+          echo "=== AVAILABLE INODES ==="
+          df -i /
+
+      - name: Record build feasibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, shutil
+          total, used, free = shutil.disk_usage("/")
+          mem_kb = 0
+          with open("/proc/meminfo") as f:
+              for line in f:
+                  if line.startswith("MemTotal:"):
+                      mem_kb = int(line.split()[1])
+                      break
+          print(f"DISK_TOTAL_GIB={total / 1024**3:.2f}")
+          print(f"DISK_USED_GIB={used / 1024**3:.2f}")
+          print(f"DISK_FREE_GIB={free / 1024**3:.2f}")
+          print(f"MEMORY_TOTAL_GIB={mem_kb / 1024**2:.2f}")
+          print(f"CPU_COUNT={os.cpu_count()}")
+          if free < 20 * 1024**3:
+              print("CAPACITY_RESULT=INSUFFICIENT_FOR_ANDROID_SOURCE_SYNC")
+          else:
+              print("CAPACITY_RESULT=REQUIRES_MINIMAL_MANIFEST_VALIDATION")
+          PY
