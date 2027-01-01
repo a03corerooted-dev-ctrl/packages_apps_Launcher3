@@ -4654,6 +4654,10 @@ public abstract class RecentsView<
             addDismissedTaskAnimations(taskView, duration, anim);
         }
 
+        final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_DISMISS);
+        mPendingAnimationLease = transitionLease;
         mPendingAnimation = anim;
         mPendingAnimation.addEndListener(isSuccess -> {
             if (!mTransitionCoordinator.isCurrent(transitionLease)) {
@@ -4676,7 +4680,11 @@ public abstract class RecentsView<
                     InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_OVERVIEW_CLEAR_ALL);
                 });
             }
-            mPendingAnimation = null;
+            if (mPendingAnimationLease == transitionLease) {
+                mPendingAnimation = null;
+                mPendingAnimationLease = null;
+            }
+            mTransitionCoordinator.release(transitionLease);
         });
         return anim;
     }
@@ -6149,6 +6157,9 @@ public abstract class RecentsView<
             }
         });
         mPendingAnimation.addEndListener(isSuccess -> {
+            if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                return;
+            }
             if (isSuccess) {
                 if (taskView instanceof GroupedTaskView && hasAllValidTaskIds(taskView.getTaskIds())
                         && mRemoteTargetHandles != null) {
