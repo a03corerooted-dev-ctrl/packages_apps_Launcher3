@@ -1,0 +1,28 @@
+name: Validate Launcher3QuickStep workflow
+
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+      - 16.2-transition-coordination
+    paths:
+      - .github/workflows/launcher3quickstep-apk.yml
+      - .github/workflows/validate-launcher3-workflow.yml
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install and run actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(curl -fsSL https://api.github.com/repos/rhysd/actionlint/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].lstrip("v"))')"
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz" -o "$RUNNER_TEMP/actionlint.tar.gz"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/launcher3quickstep-apk.yml
