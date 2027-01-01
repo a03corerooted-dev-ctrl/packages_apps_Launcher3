@@ -333,6 +333,11 @@ public abstract class SwipeUpAnimationLogic implements
      * @param startProgress The progress of {@link #mCurrentShift} to start the window from.
      * @param homeAnimationFactory The home animation factory.
      */
+    /** Allows the active gesture owner to reject stale window-animation frames. */
+    protected boolean canApplyWindowAnimation() {
+        return true;
+    }
+
     protected RectFSpringAnim[] createWindowAnimationToHome(float startProgress,
             HomeAnimationFactory homeAnimationFactory) {
         // TODO(b/195473584) compute separate end targets for different staged split
@@ -487,6 +492,9 @@ public abstract class SwipeUpAnimationLogic implements
 
         @Override
         public void onUpdate(RectF currentRect, float progress) {
+            if (!canApplyWindowAnimation()) {
+                return;
+            }
             float cornerRadius = Utilities.mapRange(progress, mStartRadius, mEndRadius);
             float alpha = mAnimationFactory.getWindowAlpha(progress);
 
@@ -585,12 +593,20 @@ public abstract class SwipeUpAnimationLogic implements
 
         @Override
         public void onCancel() {
-            cleanUp();
-            mAnimationFactory.onCancel();
+            if (canApplyWindowAnimation()) {
+                cleanUp();
+                mAnimationFactory.onCancel();
+            } else {
+                mHomeAnim.cancel();
+            }
         }
 
         @Override
         public void onAnimationStart(Animator animation) {
+            if (!canApplyWindowAnimation()) {
+                mHomeAnim.cancel();
+                return;
+            }
             setUp();
             mHomeAnim.dispatchOnStart();
             if (mTargetTaskView == null) {
@@ -649,6 +665,10 @@ public abstract class SwipeUpAnimationLogic implements
 
         @Override
         public void onAnimationSuccess(Animator animator) {
+            if (!canApplyWindowAnimation()) {
+                mHomeAnim.cancel();
+                return;
+            }
             cleanUp();
             mHomeAnim.getAnimationPlayer().end();
         }
