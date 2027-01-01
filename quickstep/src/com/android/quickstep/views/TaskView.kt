@@ -967,7 +967,8 @@ constructor(
     private val animationPreferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "pref_transition_icon_scale"
-                || key == "pref_transition_task_scale") {
+                || key == "pref_transition_task_scale"
+                || key == "pref_transition_depth") {
                 updateTaskAppearanceScale()
             }
         }
@@ -1152,6 +1153,7 @@ constructor(
             1f
         } else {
             AnimationStyleConfig.getTaskScale(context)
+                    * AnimationStyleConfig.getDepthScale(context)
         }
     }
 
