@@ -140,8 +140,9 @@ class SourceResolver:
         ET.indent(out, space="  ")
         output.parent.mkdir(parents=True, exist_ok=True)
         ET.ElementTree(out).write(output, encoding="utf-8", xml_declaration=True)
-        return {"schema_version": 1, "manifest": str(output), "project_count": len(selected),
-                "projects": sorted(selected),
+        emitted_projects = sorted(project.get("name", "") for project in out.findall("project"))
+        return {"schema_version": 1, "manifest": str(output), "project_count": len(emitted_projects),
+                "projects": emitted_projects,
                 "warning": "Candidate checkout set only. Validate Soong global scanning and generated/host dependencies before using it as a complete sync manifest."}
 
 class BuildEnvironment:
@@ -237,7 +238,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", default=str(PROFILE))
     sub = parser.add_subparsers(dest="command", required=True)
-    i = sub.add_parser("index", help="generate Soong dependency indexes without building the APK")
+    i = sub.add_parser("index", help="export the custom Soong target graph without building the APK")
     i.add_argument("--top"); i.add_argument("--lunch", default=os.getenv("LUNCH_TARGET", "aosp_arm64-trunk_staging-eng")); i.add_argument("--output", default="out/launcher3quickstep/dependency-graph.json")
     a = sub.add_parser("analyze"); a.add_argument("--top"); a.add_argument("--module-info", required=True); a.add_argument("--java-deps", default="out/soong/module_bp_java_deps.json"); a.add_argument("--cc-deps", default="out/soong/module_bp_cc_deps.json"); a.add_argument("--output", default="out/launcher3quickstep/dependency-graph.json")
     s = sub.add_parser("sources"); s.add_argument("--manifest", required=True); s.add_argument("--graph", required=True); s.add_argument("--output", default="out/launcher3quickstep/quickstep-manifest.xml"); s.add_argument("--report", default="out/launcher3quickstep/source-report.json")
