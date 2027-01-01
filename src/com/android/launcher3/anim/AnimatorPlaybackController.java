@@ -285,6 +285,15 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
         }
     }
 
+    /** Cancels playback and dispatches the target animation's terminal callbacks once. */
+    public void cancel() {
+        if (mAnimationPlayer.isStarted()) {
+            mAnimationPlayer.cancel();
+        }
+        dispatchOnCancel();
+        dispatchOnEnd();
+    }
+
     public AnimatorPlaybackController dispatchOnStart() {
         callListenerCommandRecursively(mAnim, AnimatorListener::onAnimationStart);
         return this;
