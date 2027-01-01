@@ -1,0 +1,167 @@
+name: Build Launcher3QuickStep APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 16.2-transition-coordination
+    paths:
+      - ".github/workflows/launcher3quickstep-apk.yml"
+      - "tools/launcher3quickstep-build/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher3quickstep-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    name: Build only Launcher3QuickStep
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      ANDROID_TOP: ${{ runner.temp }}/lunaris-android
+      LUNCH_TARGET: aosp_arm64-trunk_staging-eng
+      FORK_BRANCH: 16.2-transition-coordination
+    steps:
+      - name: Free unused runner image space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/share/boost /opt/ghc /usr/local/.ghcup
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          df -h /
+
+      - name: Install Android build host dependencies and repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs \
+            gnupg gperf imagemagick lib32readline-dev lib32z1-dev libelf-dev liblz4-tool \
+            libncurses-dev libsdl1.2-dev libssl-dev libxml2-utils lzop pngcrush rsync \
+            schedtool squashfs-tools xsltproc zip zlib1g-dev
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod a+x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          git config --global user.name "Launcher3QuickStep CI"
+          git config --global user.email "launcher3quickstep-ci@users.noreply.github.com"
+          git lfs install
+
+      - name: Initialize LunarisOS 16.2 source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANDROID_TOP"
+          cd "$ANDROID_TOP"
+          repo init -u https://github.com/Lunaris-AOSP/android -b 16.2 --git-lfs --depth=1
+          mkdir -p .repo/local_manifests
+          cat > .repo/local_manifests/launcher3-fork.xml <<'XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <manifest>
+            <remote name="quickstep-fork" fetch="https://github.com/a03corerooted-dev-ctrl" />
+            <remove-project name="Lunaris-AOSP/packages_apps_Launcher3" />
+            <project name="packages_apps_Launcher3"
+                     path="packages/apps/Launcher3"
+                     remote="quickstep-fork"
+                     revision="refs/heads/16.2-transition-coordination" />
+          </manifest>
+          XML
+          repo manifest -o /tmp/launcher3quickstep-manifest.xml
+          grep -A4 -B1 'packages/apps/Launcher3' /tmp/launcher3quickstep-manifest.xml
+          echo "MANIFEST_PROJECTS=$(grep -c '<project ' /tmp/launcher3quickstep-manifest.xml)"
+
+      - name: Sync Android source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$ANDROID_TOP"
+          repo sync -c -j2 --fail-fast --force-sync --no-clone-bundle --no-tags --depth=1
+          echo "=== SOURCE TREE SIZE ==="
+          du -sh .
+          echo "=== FREE SPACE AFTER SYNC ==="
+          df -h /
+          test -f build/envsetup.sh
+          test -f packages/apps/Launcher3/Android.bp
+
+      - name: Configure Android 16 build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$ANDROID_TOP"
+          source build/envsetup.sh
+          lunch "$LUNCH_TARGET"
+          echo "PRODUCT_OUT=$(get_build_var PRODUCT_OUT)" >> "$GITHUB_ENV"
+          echo "OUT_DIR=$(get_build_var OUT_DIR)" >> "$GITHUB_ENV"
+          echo "=== BUILD CONFIGURATION ==="
+          get_build_var TARGET_PRODUCT
+          get_build_var PLATFORM_VERSION
+          get_build_var PRODUCT_OUT
+          df -h /
+
+      - name: Compile only Launcher3QuickStep
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$ANDROID_TOP"
+          source build/envsetup.sh
+          lunch "$LUNCH_TARGET"
+          m -j2 Launcher3QuickStep
+          echo "=== BUILD OUTPUT ==="
+          find "$PRODUCT_OUT" -type f -name 'Launcher3QuickStep.apk' -print
+          df -h /
+
+      - name: Validate and stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$ANDROID_TOP"
+          mapfile -t apks < <(find "$PRODUCT_OUT" -type f -name 'Launcher3QuickStep.apk' | sort)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "Launcher3QuickStep.apk was not produced under $PRODUCT_OUT" >&2
+            exit 1
+          fi
+          if [ "${#apks[@]}" -gt 1 ]; then
+            printf 'Multiple candidate APKs found:\n%s\n' "${apks[@]}" >&2
+            exit 1
+          fi
+          apk="${apks[0]}"
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep"
+          cp "$apk" "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/Launcher3QuickStep.apk"
+          python3 - "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/Launcher3QuickStep.apk" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          apk = pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(apk) as z:
+              names = set(z.namelist())
+              assert "AndroidManifest.xml" in names, "APK has no AndroidManifest.xml"
+              assert any(n.startswith("classes") and n.endswith(".dex") for n in names), "APK has no DEX"
+          result = {
+              "artifact": apk.name,
+              "size_bytes": apk.stat().st_size,
+              "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "structural_validation": "passed"
+          }
+          apk.with_name("artifact.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+          AAPT2="$(find out/host/linux-x86/bin prebuilts -type f -name aapt2 -perm -u+x -print -quit 2>/dev/null || true)"
+          if [ -n "$AAPT2" ]; then
+            "$AAPT2" dump badging "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/Launcher3QuickStep.apk" | tee /tmp/launcher3-badging.txt
+            grep -q "name='com.android.launcher3'" /tmp/launcher3-badging.txt
+          else
+            echo "WARNING: aapt2 not located; package metadata check unavailable."
+          fi
+          echo "APK_SOURCE=$apk"
+
+      - name: Upload Launcher3QuickStep APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Launcher3QuickStep-Android16
+          path: artifacts/Launcher3QuickStep/
+          if-no-files-found: error
+          retention-days: 14
