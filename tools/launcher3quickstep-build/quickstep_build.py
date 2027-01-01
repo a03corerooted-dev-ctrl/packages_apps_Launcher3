@@ -99,21 +99,25 @@ class SourceResolver:
         if not self.projects: raise BuildError("expected flattened repo manifest with <project path=...> entries")
     @staticmethod
     def norm(path: str) -> str: return path.replace("\\", "/").strip("./")
-    def project_for(self, path: str):
+    def projects_for_path(self, path: str):
         path, matches = self.norm(path), []
         for project in self.projects:
             base = self.norm(project.get("path", ""))
-            if not base or path == base or path.startswith(base + "/"): matches.append((len(base), project))
-        return max(matches, key=lambda x: x[0])[1] if matches else None
+            # A graph file/module path maps to its containing checkout. Bootstrap
+            # directory prefixes may intentionally cover several deeper projects.
+            if not base or path == base or path.startswith(base + "/") or base.startswith(path + "/"):
+                matches.append(project)
+        return matches
     def resolve(self, graph: dict[str, Any], output: Path) -> dict[str, Any]:
         unresolved = graph.get("unresolved_dependencies", [])
         if unresolved: raise BuildError("unresolved module references; refusing incomplete manifest: " + ", ".join(unresolved[:25]))
         paths = self.BOOTSTRAP | set(as_list(graph.get("module_paths"))) | set(as_list(graph.get("source_paths")))
         selected, uncovered = {}, []
         for path in sorted(paths):
-            project = self.project_for(path)
-            if project is None: uncovered.append(path)
-            else: selected[project.get("name", "")] = project
+            projects = self.projects_for_path(path)
+            if not projects: uncovered.append(path)
+            else:
+                for project in projects: selected[project.get("name", "")] = project
         if uncovered: raise BuildError("manifest has no project for graph paths: " + ", ".join(uncovered[:25]))
         out = ET.Element(self.root.tag, self.root.attrib)
         for child in list(self.root):
