@@ -6110,8 +6110,23 @@ public abstract class RecentsView<
             }
             mTransitionCoordinator.release(pendingLease);
         }
-        return mTransitionCoordinator.claim(
-                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM, owner);
+        TransitionCoordinator.Channel channel =
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM;
+        TransitionCoordinator.Lease current = mTransitionCoordinator.getCurrentLease(channel);
+        if (current != null) {
+            TransitionCoordinator.Lease transferred =
+                    mTransitionCoordinator.transfer(current, owner, null);
+            if (transferred != null) {
+                return transferred;
+            }
+        }
+        return mTransitionCoordinator.claim(channel, owner);
+    }
+
+    /** Publishes the latest gesture snapshot for a subsequent transition owner. */
+    public boolean updateTransitionState(TransitionCoordinator.Lease lease,
+            TransitionCoordinator.TransitionState state) {
+        return mTransitionCoordinator.updateState(lease, state);
     }
 
     public boolean isTransitionLeaseCurrent(TransitionCoordinator.Lease lease) {
