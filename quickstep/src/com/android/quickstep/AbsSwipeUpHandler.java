@@ -1815,6 +1815,7 @@ public abstract class AbsSwipeUpHandler<
                 onPageTransitionEnd.run();
             }
         }
+        interpolator = AnimationStyleConfig.getMotionInterpolator(mContext, interpolator);
         long finalDuration = duration;
         Interpolator finalInterpolator = interpolator;
         runOnRecentsAnimationAndLauncherBound(() -> {
