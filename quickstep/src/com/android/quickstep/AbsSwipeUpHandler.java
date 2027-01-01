@@ -817,6 +817,10 @@ public abstract class AbsSwipeUpHandler<
         }
         if (mContinuingLastGesture) {
             updateSysUiFlags(mCurrentShift.value);
+            // The previous handler has lost its lease; re-apply the transferred state from this
+            // handler before accepting another input frame.
+            applyScrollAndTransform();
+            updateLauncherTransitionProgress();
             return;
         }
         notifyGestureAnimationStartToRecents();
@@ -1294,6 +1298,7 @@ public abstract class AbsSwipeUpHandler<
     @UiThread
     public void onGestureCancelled() {
         updateDisplacement(0);
+        updateTransitionState(new PointF());
         mStateCallback.setStateOnUiThread(STATE_GESTURE_COMPLETED);
         handleNormalGestureEnd(
                 /* endVelocityPxPerMs= */ 0,
