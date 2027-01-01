@@ -42,7 +42,7 @@ public class SurfaceTransactionApplier extends ReleaseCheck {
     private SurfaceControl mBarrierSurfaceControl;
     private ViewRootImpl mTargetViewRootImpl;
 
-    private int mLastSequenceNumber = 0;
+    private volatile int mLastSequenceNumber = 0;
 
     /**
      * @param targetView The view in the surface that acts as synchronization anchor.
@@ -114,6 +114,12 @@ public class SurfaceTransactionApplier extends ReleaseCheck {
         final int toApplySeqNo = mLastSequenceNumber;
         setCanRelease(false);
         targetViewRoot.registerRtFrameCallback(frame -> {
+            // Only the newest scheduled transform may reach the compositor. Older callbacks can
+            // arrive after a gesture owner has already submitted its replacement frame.
+            if (toApplySeqNo != mLastSequenceNumber) {
+                t.close();
+                return;
+            }
             if (mBarrierSurfaceControl == null || !mBarrierSurfaceControl.isValid()) {
                 // Won't sync with anything, but we still need to apply the transaction
                 t.apply();
