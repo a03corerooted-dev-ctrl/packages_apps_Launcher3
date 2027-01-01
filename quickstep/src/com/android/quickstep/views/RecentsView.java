@@ -4681,13 +4681,11 @@ public abstract class RecentsView<
                     removeAllTaskViews();
                     startHome();
                     InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_OVERVIEW_CLEAR_ALL);
+                    finishPendingAnimation(transitionLease);
                 });
+            } else {
+                finishPendingAnimation(transitionLease);
             }
-            if (mPendingAnimationLease == transitionLease) {
-                mPendingAnimation = null;
-                mPendingAnimationLease = null;
-            }
-            mTransitionCoordinator.release(transitionLease);
         });
         return anim;
     }
@@ -6093,6 +6091,14 @@ public abstract class RecentsView<
     /**
      * Clears the existing PendingAnimation.
      */
+    private void finishPendingAnimation(TransitionCoordinator.Lease lease) {
+        if (mPendingAnimationLease == lease) {
+            mPendingAnimation = null;
+            mPendingAnimationLease = null;
+        }
+        mTransitionCoordinator.release(lease);
+    }
+
     public void clearPendingAnimation() {
         mPendingAnimation = null;
         mTransitionCoordinator.release(mPendingAnimationLease);
@@ -6182,10 +6188,15 @@ public abstract class RecentsView<
                     onTaskLaunchAnimationEnd(true /* success */);
                 } else {
                     finishRecentsAnimation(true /* toHome */, () -> {
-                        if (mTransitionCoordinator.isCurrent(transitionLease)) {
-                            taskView.launchWithoutAnimation(
-                                    () -> onTaskLaunchAnimationEnd(true /* success */));
+                        if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                            return;
                         }
+                        taskView.launchWithoutAnimation(() -> {
+                            if (mTransitionCoordinator.isCurrent(transitionLease)) {
+                                onTaskLaunchAnimationEnd(true /* success */);
+                                finishPendingAnimation(transitionLease);
+                            }
+                        });
                     });
                 }
                 mContainer.getStatsLogManager().logger().withItemInfo(taskView.getItemInfo())
@@ -6193,11 +6204,9 @@ public abstract class RecentsView<
             } else {
                 onTaskLaunchAnimationEnd(false);
             }
-            if (mPendingAnimationLease == transitionLease) {
-                mPendingAnimation = null;
-                mPendingAnimationLease = null;
+            if (!isSuccess || taskView.isRunningTask()) {
+                finishPendingAnimation(transitionLease);
             }
-            mTransitionCoordinator.release(transitionLease);
         });
         return mPendingAnimation;
     }
