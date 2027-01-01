@@ -4794,7 +4794,8 @@ public abstract class RecentsView<
     private void runDismissAnimation(PendingAnimation pendingAnim) {
         AnimatorPlaybackController controller = pendingAnim.createPlaybackController();
         controller.dispatchOnStart();
-        controller.getAnimationPlayer().setInterpolator(FAST_OUT_SLOW_IN);
+        controller.getAnimationPlayer().setInterpolator(
+                AnimationStyleConfig.getMotionInterpolator(getContext(), FAST_OUT_SLOW_IN));
         controller.start();
     }
 
@@ -4824,9 +4825,11 @@ public abstract class RecentsView<
             mDismissUtils.createTaskDismissSpringAnimation(taskView, removeTask,
                     false /* isSplitSelection */);
         } else {
-            PendingAnimation pa = new PendingAnimation(DISMISS_TASK_DURATION);
+            long duration = Math.max(1L, Math.round(
+                    DISMISS_TASK_DURATION * AnimationStyleConfig.getDurationScale(getContext())));
+            PendingAnimation pa = new PendingAnimation(duration);
             createTaskDismissAnimation(pa, taskView, animateTaskView, removeTask,
-                    DISMISS_TASK_DURATION, false /* dismissingForSplitSelection*/,
+                    duration, false /* dismissingForSplitSelection*/,
                     null /* gridEndData */);
             runDismissAnimation(pa);
         }
@@ -6238,7 +6241,8 @@ public abstract class RecentsView<
                 }
             }
         }).animateToValue(0f, 1f));
-        anim.setInterpolator(interpolator);
+        anim.setInterpolator(
+                AnimationStyleConfig.getMotionInterpolator(getContext(), interpolator));
 
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
