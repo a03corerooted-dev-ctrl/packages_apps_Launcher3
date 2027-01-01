@@ -6164,6 +6164,11 @@ public abstract class RecentsView<
             if (mPendingAnimation != null) {
                 cancelPendingAnimation();
             }
+            // The new handler recomputes task-card and surface geometry from the transferred
+            // progress before the next frame is drawn.
+            if (current != null) {
+                resetTaskVisuals();
+            }
         } else {
             mGestureSurfaceLease = null;
             mGestureTaskViewLease = null;
