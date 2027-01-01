@@ -20,8 +20,8 @@
     <string name="animation_appearance_category_title">Icon and task appearance</string>
     <string name="animation_icon_scale_title">Task icon size</string>
     <string name="animation_icon_scale_summary">Scale application icons shown on recent tasks</string>
-    <string name="animation_task_scale_title">Task card scale</string>
-    <string name="animation_task_scale_summary">Adjust the overview task surface size</string>
+    <string name="animation_task_scale_title">Task surface scale</string>
+    <string name="animation_task_scale_summary">Adjust the app surface scale while it is represented in overview</string>
     <string-array name="animation_motion_profile_entries">
         <item>Fluid Motion</item>
         <item>Flow Velocity</item>
