@@ -16,12 +16,21 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.animation.Interpolator;
 import android.view.animation.LinearInterpolator;
+import android.view.animation.PathInterpolator;
 
 import androidx.annotation.Nullable;
 
 /** Lightweight animated model of an app-to-overview transition. */
 public final class AnimationPreviewView extends View {
+
+    private static final Interpolator FLUID_INTERPOLATOR =
+            new PathInterpolator(0.22f, 0f, 0.2f, 1f);
+    private static final Interpolator FLOW_VELOCITY_INTERPOLATOR =
+            new PathInterpolator(0.08f, 0f, 0.48f, 1f);
+    private static final Interpolator BALANCED_INTERPOLATOR =
+            new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mBounds = new RectF();
@@ -168,18 +177,20 @@ public final class AnimationPreviewView extends View {
 
     private float getResponseProgress(float time) {
         float t = Math.max(0f, Math.min(1f, time));
-        float stiffness = (float) Math.sqrt(mStiffness / 200f)
-                * (0.85f + mVelocityScale / 400f);
-        float damping = mDamping / 50f;
-        float decay = (float) Math.exp(-damping * 4.2f * t);
-        float oscillation = (float) Math.cos(stiffness * 5.2f * t);
-        float response = 1f - decay * oscillation;
+        Interpolator profileInterpolator = FLUID_INTERPOLATOR;
         if ("flow_velocity".equals(mMotionProfile)) {
-            response = 1f - decay * (float) Math.cos(stiffness * 6.1f * t);
+            profileInterpolator = FLOW_VELOCITY_INTERPOLATOR;
         } else if ("balanced".equals(mMotionProfile)) {
-            response = 1f - decay * (float) Math.cos(stiffness * 4.4f * t);
+            profileInterpolator = BALANCED_INTERPOLATOR;
         }
-        return Math.max(0f, Math.min(1.12f, response));
+        float baseProgress = profileInterpolator.getInterpolation(t);
+        float stiffness = (float) Math.sqrt(mStiffness / 200f);
+        float damping = mDamping / 50f;
+        float velocity = mVelocityScale / 100f;
+        float springEnvelope = (float) Math.exp(-damping * 5f * t);
+        float springOffset = (float) Math.sin(stiffness * 6f * t)
+                * springEnvelope * velocity * 0.10f;
+        return Math.max(0f, Math.min(1.12f, baseProgress + springOffset));
     }
 
     private static int clamp(int value, int min, int max) {
