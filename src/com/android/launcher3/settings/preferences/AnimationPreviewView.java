@@ -135,8 +135,8 @@ public final class AnimationPreviewView extends View {
         float centerY = height * 0.53f
                 + mOffsetY * density * 0.32f * time;
         float depthScale = 1f + ((mDepth - 50) / 50f) * 0.08f;
-        float scale = (mTaskScale / 100f)
-                * (1f + (depthScale - 1f) * time);
+        float configuredScale = (mTaskScale / 100f) * depthScale;
+        float scale = 1f + (configuredScale - 1f) * time;
         cardWidth *= scale;
         cardHeight *= scale;
 
