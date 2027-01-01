@@ -810,9 +810,9 @@ public abstract class AbsSwipeUpHandler<
                 // Seed the update clock before changing the animated value, whose listener may
                 // publish immediately. This preserves the transferred release velocity.
                 mLastTransitionProgress = mTransitionLease.state.progress;
+                mLastTransitionVelocity = mTransitionLease.state.velocityY;
                 mLastTransitionUpdateTimeNs = System.nanoTime();
                 mCurrentShift.value = mTransitionLease.state.progress;
-                mLastTransitionVelocity = mTransitionLease.state.velocityY;
                 if (mTransitionDragLength > 0) {
                     mCurrentDisplacement = mCurrentShift.value * mTransitionDragLength;
                 }
