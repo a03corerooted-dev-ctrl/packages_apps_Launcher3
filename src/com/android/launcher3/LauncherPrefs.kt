@@ -313,6 +313,13 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val TRANSITION_GESTURE_SENSITIVITY = backedUpItem("pref_transition_gesture_sensitivity", 100)
         @JvmField val TRANSITION_SPRING_STIFFNESS = backedUpItem("pref_transition_spring_stiffness", 200)
         @JvmField val TRANSITION_SPRING_DAMPING = backedUpItem("pref_transition_spring_damping", 50)
+        @JvmField val TRANSITION_VELOCITY_SCALE = backedUpItem("pref_transition_velocity_scale", 100)
+        @JvmField val TRANSITION_OFFSET_X = backedUpItem("pref_transition_offset_x", 0)
+        @JvmField val TRANSITION_OFFSET_Y = backedUpItem("pref_transition_offset_y", 0)
+        @JvmField val TRANSITION_DEPTH = backedUpItem("pref_transition_depth", 50)
+        @JvmField val TRANSITION_ICON_SCALE = backedUpItem("pref_transition_icon_scale", 100)
+        @JvmField val TRANSITION_TASK_SCALE = backedUpItem("pref_transition_task_scale", 100)
+        @JvmField val TRANSITION_MOTION_PROFILE = backedUpItem("pref_transition_motion_profile", "fluid")
         @JvmField val WORKSPACE_PAGE_TRANSITION = backedUpItem("pref_workspace_page_transition", "card")
         const val WORKSPACE_UNLOCK_STYLE_COLOROS = "coloros"
         const val WORKSPACE_UNLOCK_STYLE_IOS = "ios"
