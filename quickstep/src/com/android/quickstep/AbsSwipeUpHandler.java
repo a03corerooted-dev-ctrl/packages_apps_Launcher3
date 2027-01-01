@@ -159,6 +159,7 @@ import com.android.quickstep.util.RecentsOrientedState;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.StaggeredWorkspaceAnim;
 import com.android.quickstep.util.SurfaceTransaction;
+import com.android.quickstep.util.TransitionCoordinator;
 import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.SwipePipToHomeAnimator;
 import com.android.quickstep.util.TaskViewSimulator;
@@ -235,6 +236,7 @@ public abstract class AbsSwipeUpHandler<
     protected MultiStateCallback mStateCallback;
     protected boolean mCanceled;
     private boolean mRecentsViewScrollLinked = false;
+    @Nullable private TransitionCoordinator.Lease mTransitionLease;
     // The previous task view type before the user quick switches between tasks
     private TaskViewType mPreviousTaskViewType;
 
@@ -795,6 +797,11 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private void setupRecentsViewUi() {
+        if (mRecentsView != null) {
+            mTransitionLease = mRecentsView.claimTransitionLease(
+                    TransitionCoordinator.Owner.GESTURE);
+            mStateCallback.runOnceAtState(STATE_HANDLER_INVALIDATED, this::releaseTransitionLease);
+        }
         if (mContinuingLastGesture) {
             updateSysUiFlags(mCurrentShift.value);
             return;
@@ -2349,6 +2356,13 @@ public abstract class AbsSwipeUpHandler<
         }
     }
 
+    private void releaseTransitionLease() {
+        if (mRecentsView != null && mTransitionLease != null) {
+            mRecentsView.releaseTransitionLease(mTransitionLease);
+        }
+        mTransitionLease = null;
+    }
+
     public void onConsumerAboutToBeSwitched() {
         // In the off chance that the gesture ends before Launcher is started, we should clear
         // the callback here so that it doesn't update with the wrong state
@@ -3411,6 +3425,10 @@ public abstract class AbsSwipeUpHandler<
      * Applies the transform on the recents animation
      */
     protected void applyScrollAndTransform() {
+        if (mTransitionLease != null && mRecentsView != null
+                && !mRecentsView.isTransitionLeaseCurrent(mTransitionLease)) {
+            return;
+        }
         // No need to apply any transform if there is ongoing swipe-to-home animator
         //    swipe-to-pip handles the leash solely
         //    swipe-to-icon animation is handled by RectFSpringAnim anim
