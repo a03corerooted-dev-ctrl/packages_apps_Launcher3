@@ -56,6 +56,8 @@ public final class AnimationPreviewPreference extends Preference
         Context context = getContext();
         preview.setParameters(
                 LauncherPrefs.TRANSITION_DURATION_SCALE.get(context),
+                LauncherPrefs.TRANSITION_GESTURE_SENSITIVITY.get(context),
+                LauncherPrefs.TRANSITION_VELOCITY_SCALE.get(context),
                 LauncherPrefs.TRANSITION_SPRING_STIFFNESS.get(context),
                 LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context),
                 LauncherPrefs.TRANSITION_OFFSET_X.get(context),
