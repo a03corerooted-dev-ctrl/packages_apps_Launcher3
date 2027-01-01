@@ -15,7 +15,7 @@ This toolchain specializes the Android 16 build workflow around the single Soong
 From an initialized Android 16 tree, with this repository at `packages/apps/Launcher3`:
 
 ```bash
-# Generate dependency indexes and analyze the actual target closure.
+# Export the resolved Soong target graph.
 python3 packages/apps/Launcher3/tools/launcher3quickstep-build/quickstep_build.py index
 
 # Generate a candidate filtered manifest from the full flattened manifest.
@@ -34,7 +34,7 @@ For an explicit graph read, `analyze` accepts `--module-info`, `--java-deps`, an
 
 ## Important engineering boundary
 
-The custom Soong extension adds a graph-export singleton; it does **not** prune Soong's global Android.bp parsing, mutators, or module variants. That pruning is deliberately not attempted until the exporter has been compiled and its closure compared against normal Ninja target dependencies. The reduced manifest is a candidate derived from the resolved module directories, not proof of a complete checkout: Soong global scanning, namespaces, defaults, generated modules, host tools, and product configuration still require validation before using it for a clean sparse sync. The installer modifies the local Soong checkout's `android/Android.bp` and adds one Go source file; it refuses to overwrite a conflicting source file.
+The custom Soong extension adds a graph-export singleton; it does **not** prune Soong's global Android.bp parsing, mutators, or module variants. That pruning is deliberately not attempted until the exporter has been compiled and its closure compared against normal Ninja target dependencies. The reduced manifest is a candidate derived from the resolved module directories, not proof of a complete checkout: Soong global scanning, namespaces, defaults, generated modules, host tools, and product configuration still require validation before using it for a clean sparse sync. The installer modifies the local Soong checkout's `build/soong/Android.bp` and adds one Go source file; it refuses to overwrite a conflicting source file.
 
 The cache metadata is not a remote cache and does not save/restore archives. It preserves the normal incremental build state in `OUT_DIR`. No successful APK build or runner-capacity result is claimed until an actual Android 16 build has been run.
 
