@@ -52,7 +52,7 @@ public final class AnimationPreviewView extends View {
         mGestureSensitivity = clamp(gestureSensitivity, 70, 130);
         mVelocityScale = clamp(velocityScale, 0, 200);
         mStiffness = clamp(stiffness, 100, 400);
-        mDamping = clamp(damping, 25, 100);
+        mDamping = clamp(damping, 25, 75);
         mOffsetX = clamp(offsetX, -80, 80);
         mOffsetY = clamp(offsetY, -80, 80);
         mDepth = clamp(depth, 0, 100);
