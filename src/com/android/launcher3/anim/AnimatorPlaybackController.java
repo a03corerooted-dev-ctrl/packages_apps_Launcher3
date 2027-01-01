@@ -30,6 +30,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 
 import com.android.launcher3.LauncherPrefs;
+import com.android.quickstep.util.AnimationStyleConfig;
 import com.android.launcher3.Utilities;
 
 import java.util.ArrayList;
@@ -144,14 +145,7 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
      */
     public void startWithVelocity(Context context, boolean goingToEnd,
             float velocityPxPerMs, float endDistance, long animationDuration) {
-        float profileVelocityScale = LauncherPrefs.TRANSITION_VELOCITY_SCALE.get(context) / 100f;
-        String motionProfile = LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context);
-        if ("flow_velocity".equals(motionProfile)) {
-            profileVelocityScale *= 1.2f;
-        } else if ("balanced".equals(motionProfile)) {
-            profileVelocityScale *= 0.85f;
-        }
-        velocityPxPerMs *= profileVelocityScale;
+        velocityPxPerMs *= AnimationStyleConfig.getVelocityScale(context);
         float distanceInverse = 1 / Math.abs(endDistance);
         float velocityProgressPerMs = velocityPxPerMs * distanceInverse;
 
