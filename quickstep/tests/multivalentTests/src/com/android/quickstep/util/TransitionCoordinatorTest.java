@@ -80,6 +80,43 @@ public class TransitionCoordinatorTest {
     }
 
     @Test
+    public void updatedStateIsPreservedWhenOwnershipIsTransferred() {
+        TransitionCoordinator coordinator = new TransitionCoordinator();
+        TransitionCoordinator.Lease gesture = coordinator.claim(
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
+                TransitionCoordinator.Owner.GESTURE);
+        TransitionCoordinator.TransitionState initial =
+                new TransitionCoordinator.TransitionState(0.2f, 0f, 0f, null, null);
+        assertTrue(coordinator.updateState(gesture, initial));
+
+        TransitionCoordinator.TransitionState latest =
+                new TransitionCoordinator.TransitionState(0.68f, 0f, 1.25f, null, "HOME");
+        assertTrue(coordinator.updateState(gesture, latest));
+
+        TransitionCoordinator.Lease next = coordinator.transfer(
+                gesture, TransitionCoordinator.Owner.GESTURE, null);
+
+        assertFalse(coordinator.isCurrent(gesture));
+        assertTrue(coordinator.isCurrent(next));
+        assertSame(latest, next.state);
+        assertEquals(0.68f, next.state.progress, 0f);
+        assertEquals(1.25f, next.state.velocityY, 0f);
+    }
+
+    @Test
+    public void staleLeaseCannotUpdateTransitionState() {
+        TransitionCoordinator coordinator = new TransitionCoordinator();
+        TransitionCoordinator.Lease stale = coordinator.claim(
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
+                TransitionCoordinator.Owner.GESTURE);
+        coordinator.claim(TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_LAUNCH);
+
+        assertFalse(coordinator.updateState(stale,
+                new TransitionCoordinator.TransitionState(0.5f, 0f, 0f, null, null)));
+    }
+
+    @Test
     public void staleLeaseCannotTransferOwnership() {
         TransitionCoordinator coordinator = new TransitionCoordinator();
         TransitionCoordinator.Lease first = coordinator.claim(
