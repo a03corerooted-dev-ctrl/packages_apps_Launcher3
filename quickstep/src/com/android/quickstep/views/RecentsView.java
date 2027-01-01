@@ -241,6 +241,7 @@ import com.android.quickstep.util.SplitAnimationTimings;
 import com.android.quickstep.util.SplitSelectStateController;
 import com.android.quickstep.util.SplitTask;
 import com.android.quickstep.util.SurfaceTransaction;
+import com.android.quickstep.util.TransitionCoordinator;
 import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.TaskGridNavHelper;
 import com.android.quickstep.util.TaskViewSimulator;
@@ -765,6 +766,9 @@ public abstract class RecentsView<
 
     @Nullable
     private PendingAnimation mPendingAnimation;
+    private final TransitionCoordinator mTransitionCoordinator = new TransitionCoordinator();
+    @Nullable
+    private TransitionCoordinator.Lease mPendingAnimationLease;
 
     @ViewDebug.ExportedProperty(category = "launcher")
     protected float mContentAlpha = 1;
@@ -3922,6 +3926,10 @@ public abstract class RecentsView<
         if (count == 0) {
             return;
         }
+        final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_DISMISS);
+        mPendingAnimationLease = transitionLease;
 
         boolean showAsGrid = showAsGrid();
         int taskCount = getTaskViewCount();
@@ -4035,6 +4043,9 @@ public abstract class RecentsView<
                         END_DISMISS_TRANSLATION_INTERPOLATION_OFFSET, 1);
                 if (mEnableDrawingLiveTile && taskView.isRunningTask()) {
                     anim.addOnFrameCallback(() -> {
+                        if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                            return;
+                        }
                         runActionOnRemoteHandles(remoteTargetHandle ->
                                 remoteTargetHandle.getTaskViewSimulator()
                                         .taskPrimaryTranslation.value =
@@ -4217,6 +4228,9 @@ public abstract class RecentsView<
         mPendingAnimation.addEndListener(new Consumer<>() {
             @Override
             public void accept(Boolean success) {
+                if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                    return;
+                }
                 if (mEnableDrawingLiveTile && dismissedTaskView != null
                         && dismissedTaskView.isRunningTask() && success) {
                     finishRecentsAnimation(true /* toHome */, false /* shouldPip */,
@@ -4228,6 +4242,9 @@ public abstract class RecentsView<
 
             @SuppressWarnings("WrongCall")
             private void onEnd(boolean success) {
+                if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                    return;
+                }
                 // Reset task translations as they may have updated via animations in
                 // createTaskDismissAnimation
                 resetTaskVisuals();
@@ -4430,7 +4447,13 @@ public abstract class RecentsView<
                 }
                 updateCurrentTaskActionsVisibility();
                 onDismissAnimationEnds();
-                mPendingAnimation = null;
+                if (mPendingAnimation == anim) {
+                    mPendingAnimation = null;
+                }
+                if (mPendingAnimationLease == transitionLease) {
+                    mPendingAnimationLease = null;
+                }
+                mTransitionCoordinator.release(transitionLease);
                 mTaskViewsDismissPrimaryTranslations.clear();
 
                 if (!dismissingForSplitSelection && success) {
@@ -4633,6 +4656,9 @@ public abstract class RecentsView<
 
         mPendingAnimation = anim;
         mPendingAnimation.addEndListener(isSuccess -> {
+            if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                return;
+            }
             if (isSuccess) {
                 // Remove desktops first, since desks can be empty (so they have no recent tasks),
                 // and closing all tasks on a desk doesn't always necessarily mean that the desk
@@ -6058,6 +6084,8 @@ public abstract class RecentsView<
      */
     public void clearPendingAnimation() {
         mPendingAnimation = null;
+        mTransitionCoordinator.release(mPendingAnimationLease);
+        mPendingAnimationLease = null;
     }
 
     public PendingAnimation createTaskLaunchAnimation(
@@ -6102,6 +6130,10 @@ public abstract class RecentsView<
         }).animateToValue(0f, 1f));
         anim.setInterpolator(interpolator);
 
+        final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_LAUNCH);
+        mPendingAnimationLease = transitionLease;
         mPendingAnimation = new PendingAnimation(duration);
         mPendingAnimation.add(anim);
         if (taskView.isRunningTask()) {
@@ -6140,7 +6172,11 @@ public abstract class RecentsView<
             } else {
                 onTaskLaunchAnimationEnd(false);
             }
-            mPendingAnimation = null;
+            if (mPendingAnimationLease == transitionLease) {
+                mPendingAnimation = null;
+                mPendingAnimationLease = null;
+            }
+            mTransitionCoordinator.release(transitionLease);
         });
         return mPendingAnimation;
     }
