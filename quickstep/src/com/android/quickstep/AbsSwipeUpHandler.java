@@ -804,8 +804,13 @@ public abstract class AbsSwipeUpHandler<
         if (mRecentsView != null) {
             mTransitionLease = mRecentsView.claimTransitionLease(
                     TransitionCoordinator.Owner.GESTURE);
+            mLastTransitionProgress = mCurrentShift.value;
+            mLastTransitionUpdateTimeNs = System.nanoTime();
             if (mContinuingLastGesture && mTransitionLease.state != null) {
-                // Restore the last committed progress before the new handler starts writing.
+                // Seed the update clock before changing the animated value, whose listener may
+                // publish immediately. This preserves the transferred release velocity.
+                mLastTransitionProgress = mTransitionLease.state.progress;
+                mLastTransitionUpdateTimeNs = System.nanoTime();
                 mCurrentShift.value = mTransitionLease.state.progress;
                 mLastTransitionVelocity = mTransitionLease.state.velocityY;
                 if (mTransitionDragLength > 0) {
