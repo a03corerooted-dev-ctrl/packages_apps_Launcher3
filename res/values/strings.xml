@@ -601,4 +601,8 @@
     <string name="transition_duration_scale_summary">Adjust app and overview transition timing</string>
     <string name="transition_gesture_sensitivity_title">Gesture progress sensitivity</string>
     <string name="transition_gesture_sensitivity_summary">Adjust how quickly swipe distance advances the transition</string>
+    <string name="transition_spring_stiffness_title">Spring stiffness</string>
+    <string name="transition_spring_stiffness_summary">Higher values make spring motion settle faster</string>
+    <string name="transition_spring_damping_title">Spring damping</string>
+    <string name="transition_spring_damping_summary">Higher values reduce oscillation and overshoot</string>
 </resources>
