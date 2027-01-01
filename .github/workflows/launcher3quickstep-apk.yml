@@ -24,16 +24,23 @@ jobs:
     env:
       ANDROID_TOP: ${{ github.workspace }}/../lunaris-android
       LUNCH_TARGET: aosp_arm64-trunk_staging-eng
+      BUILD_JOBS: 2
 
     steps:
       - name: Free unused runner image space
         shell: bash
         run: |
           set -euo pipefail
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/share/boost /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/share/boost /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
           sudo apt-get clean
           sudo rm -rf /var/lib/apt/lists/*
           df -h /
+
+      - name: Checkout Launcher3 build tooling
+        uses: actions/checkout@v4
+        with:
+          ref: 16.2-transition-coordination
+          fetch-depth: 1
 
       - name: Install host dependencies and repo
         shell: bash
@@ -65,18 +72,27 @@ jobs:
             echo '  <project name="packages_apps_Launcher3" path="packages/apps/Launcher3" remote="quickstep-fork" revision="refs/heads/16.2-transition-coordination" />'
             echo '</manifest>'
           } > .repo/local_manifests/launcher3-fork.xml
-          repo manifest -o "$RUNNER_TEMP/launcher3quickstep-manifest.xml"
-          grep -F 'path="packages/apps/Launcher3"' "$RUNNER_TEMP/launcher3quickstep-manifest.xml"
+          repo manifest -o "$RUNNER_TEMP/launcher3quickstep-full-manifest.xml"
+          python3 "$GITHUB_WORKSPACE/tools/launcher3quickstep-build/prepare_sparse_manifest.py" \
+            --manifest "$RUNNER_TEMP/launcher3quickstep-full-manifest.xml" \
+            --output "$ANDROID_TOP/.repo/local_manifests/quickstep-sparse.xml" \
+            --report "$RUNNER_TEMP/launcher3quickstep-manifest-report.json"
+          cat "$RUNNER_TEMP/launcher3quickstep-manifest-report.json"
+          repo manifest -o "$RUNNER_TEMP/launcher3quickstep-selected-manifest.xml"
+          grep -F 'path="packages/apps/Launcher3"' "$RUNNER_TEMP/launcher3quickstep-selected-manifest.xml"
+          echo "=== FREE SPACE BEFORE SYNC ==="
+          df -h /
 
-      - name: Sync Android source
+      - name: Sync target-scoped Android source
         shell: bash
         run: |
           set -euo pipefail
           cd "$ANDROID_TOP"
           repo sync -c -j2 --fail-fast --force-sync --no-clone-bundle --no-tags
           test -f build/envsetup.sh
+          test -f build/soong/soong_ui.bash
           test -f packages/apps/Launcher3/Android.bp
-          echo "=== SOURCE TREE SIZE ==="
+          echo "=== SELECTED SOURCE TREE SIZE ==="
           du -sh .
           echo "=== FREE SPACE AFTER SYNC ==="
           df -h /
