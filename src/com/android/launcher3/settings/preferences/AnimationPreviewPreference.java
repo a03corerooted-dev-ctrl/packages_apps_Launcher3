@@ -25,7 +25,7 @@ public final class AnimationPreviewPreference extends Preference
 
     public AnimationPreviewPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
-        setWidgetLayoutResource(R.layout.animation_preview_widget);
+        setLayoutResource(R.layout.animation_preview_preference);
         setSelectable(false);
     }
 
