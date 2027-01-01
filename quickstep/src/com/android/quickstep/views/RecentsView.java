@@ -6088,9 +6088,6 @@ public abstract class RecentsView<
                 mTempRect, mContainer.getDeviceProfile(), mTempPointF);
     }
 
-    /**
-     * Clears the existing PendingAnimation.
-     */
     private void finishPendingAnimation(TransitionCoordinator.Lease lease) {
         if (mPendingAnimationLease == lease) {
             mPendingAnimation = null;
@@ -6116,6 +6113,7 @@ public abstract class RecentsView<
         mTransitionCoordinator.release(lease);
     }
 
+    /** Clears the existing PendingAnimation. */
     /** Clears the existing PendingAnimation. */
     public void clearPendingAnimation() {
         mPendingAnimation = null;
