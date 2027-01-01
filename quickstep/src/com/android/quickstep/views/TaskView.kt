@@ -968,8 +968,12 @@ constructor(
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "pref_transition_icon_scale"
                 || key == "pref_transition_task_scale"
-                || key == "pref_transition_depth") {
+                || key == "pref_transition_depth"
+                || key == "pref_transition_offset_x"
+                || key == "pref_transition_offset_y") {
                 updateTaskAppearanceScale()
+                applyTranslationX()
+                applyTranslationY()
             }
         }
 
