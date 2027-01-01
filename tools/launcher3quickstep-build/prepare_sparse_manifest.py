@@ -16,25 +16,28 @@ from pathlib import Path
 # Target/build infrastructure and the dependency families identified by the
 # Launcher3QuickStep Android 16 module investigation.
 SEED_PATHS = {
-    "art", "bionic", "libcore", "libnativehelper",
+    # Build system and host toolchain.
     "build/make", "build/blueprint", "build/pesto", "build/release", "build/soong",
-    "device/generic/arm64", "device/generic/common", "device/generic/trusty",
-    "external/abseil-cpp", "external/auto", "external/boringssl",
-    "external/conscrypt", "external/dagger2", "external/guava", "external/icu",
-    "external/junit", "external/kotlinc", "external/kotlinx.coroutines",
-    "external/okhttp", "external/protobuf", "external/sqlite",
-    "external/tensorflow", "external/zlib",
-    "frameworks/av", "frameworks/base", "frameworks/hardware/interfaces",
-    "frameworks/libs/modules-utils", "frameworks/libs/systemui",
-    "frameworks/native", "frameworks/proto_logging",
-    "hardware/interfaces", "hardware/libhardware",
-    "packages/apps/Launcher3", "packages/apps/Settings",
-    "packages/modules/common", "packages/modules/IntentResolver",
     "prebuilts/build-tools", "prebuilts/clang/host/linux-x86",
-    "prebuilts/go/linux-x86", "prebuilts/jdk/jdk21", "prebuilts/ndk",
-    "prebuilts/rust", "prebuilts/runtime", "prebuilts/sdk", "prebuilts/tools",
-    "system/apex", "system/core", "system/libfmq", "system/libziparchive",
-    "system/logging", "system/media", "system/sepolicy",
+    "prebuilts/go/linux-x86", "prebuilts/jdk/jdk21", "prebuilts/sdk",
+    # Generic ARM64 product configuration used by the lunch target.
+    "art", "bionic", "libcore", "libnativehelper",
+    "device/generic/arm64", "device/generic/common",
+    # Launcher3QuickStep's platform and identified direct/transitive libraries.
+    "external/auto", "external/dagger2", "external/guava",
+    "external/kotlinc", "external/kotlinx.coroutines",
+    "external/okhttp", "external/protobuf", "external/tensorflow",
+    "frameworks/base", "frameworks/libs/modules-utils",
+    "frameworks/libs/systemui", "frameworks/native", "frameworks/proto_logging",
+    "packages/apps/Launcher3",
+    "system/core", "system/logging",
+}
+
+# Lunaris-specific project providers identified during the dependency review.
+# Keep these explicitly instead of retaining every project in the default group.
+LUNARIS_PROJECT_PATHS = {
+    "axion-sdk", "lineage-sdk", "external/FadingEdgeLayout",
+    "vendor/extras", "vendor/prebuilts", "vendor/lineage",
 }
 
 def main() -> int:
@@ -55,20 +58,17 @@ def main() -> int:
 
     projects = [p for p in root.findall("project") if p.get("path")]
     by_path = {p.get("path"): p for p in projects}
-    missing = sorted(SEED_PATHS - set(by_path))
+    required_paths = SEED_PATHS | LUNARIS_PROJECT_PATHS
+    missing = sorted(required_paths - set(by_path))
     if missing:
         print("error: required seed projects absent from Lunaris manifest: " +
               ", ".join(missing), file=sys.stderr)
         return 2
 
-    # Preserve all projects explicitly marked as default in the flattened
-    # manifest. This retains manifest bootstrap projects without importing
-    # the hundreds of pdk-only and device-specific projects.
-    selected = set(SEED_PATHS)
-    for project in projects:
-        groups = set((project.get("groups") or "default").split(","))
-        if "default" in groups:
-            selected.add(project.get("path"))
+    # Do not keep the whole default group: Lunaris places many unrelated apps
+    # and vendor payloads there. Keep only the audited target seed and the
+    # explicit Lunaris library providers above.
+    selected = set(required_paths)
 
     if "packages/apps/Launcher3" not in selected:
         print("error: Launcher3 fork project was not retained", file=sys.stderr)
@@ -88,6 +88,7 @@ def main() -> int:
         "removed_project_count": len(projects) - len(selected),
         "selected_paths": sorted(selected),
         "seed_paths": sorted(SEED_PATHS),
+        "lunaris_provider_paths": sorted(LUNARIS_PROJECT_PATHS),
         "warning": (
             "Conservative bootstrap manifest only. It is not a proven Soong "
             "transitive closure; missing module/project errors must be resolved "
