@@ -38,6 +38,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.util.DynamicResource;
 import com.android.quickstep.RemoteAnimationTargets.ReleaseCheck;
+import com.android.quickstep.util.AnimationStyleConfig;
 import com.android.systemui.plugins.ResourceProvider;
 
 import java.lang.annotation.Retention;
@@ -152,6 +153,7 @@ public class RectFSpringAnim extends ReleaseCheck {
     protected final float mDampingY;
     protected final float mRectStiffness;
     protected final float mRectDamping;
+    private final float mDampingScale;
     private final boolean mQsb;
 
     public RectFSpringAnim(SpringConfig config) {
@@ -164,10 +166,12 @@ public class RectFSpringAnim extends ReleaseCheck {
         mTracking = config.tracking;
         mStiffnessX = config.stiffnessX * config.stiffnessScale;
         mStiffnessY = config.stiffnessY * config.stiffnessScale;
-        mDampingX = config.dampingX;
-        mDampingY = config.dampingY;
+        mDampingX = config.dampingX * config.dampingScale;
+        mDampingY = config.dampingY * config.dampingScale;
         mRectStiffness = config.rectStiffness * config.stiffnessScale;
-        mRectDamping = config.rectDamping;
+        mRectDamping = config.rectDamping > 0f
+                ? config.rectDamping * config.dampingScale : 0f;
+        mDampingScale = config.dampingScale;
         mQsb = config instanceof QsbSpringConfig;
 
         mCurrentY = getTrackedYFromRect(mStartRect);
@@ -323,7 +327,7 @@ public class RectFSpringAnim extends ReleaseCheck {
                                 new SpringForce(1f)
                                         .setStiffness(mRectStiffness)
                                         .setDampingRatio(mRectDamping > 0f
-                                                ? mRectDamping : sCachedDampingZ))
+                                                ? mRectDamping : sCachedDampingZ * mDampingScale))
                         .setStartVelocity(velocityPxPerMs.y * minVisibleChange)
                         .setMaxValue(1f)
                         .setMinimumVisibleChange(minVisibleChange)
@@ -507,11 +511,14 @@ public class RectFSpringAnim extends ReleaseCheck {
         protected float minVisChange;
         protected int maxVelocityPxPerS;
         private final float stiffnessScale;
+        private final float dampingScale;
 
         private SpringConfig(Context context, RectF start, RectF target) {
             startRect = start;
             targetRect = target;
-            stiffnessScale = AppAnimationSpeed.getStiffnessScale(context);
+            stiffnessScale = AppAnimationSpeed.getStiffnessScale(context)
+                    * AnimationStyleConfig.getSpringStiffness(context) / 200f;
+            dampingScale = AnimationStyleConfig.getSpringDampingRatio(context);
 
             ResourceProvider rp = DynamicResource.provider(context);
             minVisChange = rp.getDimension(R.dimen.swipe_up_fling_min_visible_change);
