@@ -29,7 +29,6 @@ import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 
-import com.android.launcher3.LauncherPrefs;
 import com.android.quickstep.util.AnimationStyleConfig;
 import com.android.launcher3.Utilities;
 
@@ -167,10 +166,10 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
                         .setStartVelocity(velocityProgressPerMs)
                         .setMinimumVisibleChange(distanceInverse)
                         .setDampingRatio(boundToRange(h.springProperty.mDampingRatio
-                                * LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context) / 50f,
+                                * AnimationStyleConfig.getSpringDampingRatio(context),
                                 0.1f, 1.5f))
                         .setStiffness(boundToRange(h.springProperty.mStiffness
-                                * LauncherPrefs.TRANSITION_SPRING_STIFFNESS.get(context) / 200f,
+                                * AnimationStyleConfig.getSpringStiffness(context) / 200f,
                                 50f, 10000f))
                         .computeParams();
 
