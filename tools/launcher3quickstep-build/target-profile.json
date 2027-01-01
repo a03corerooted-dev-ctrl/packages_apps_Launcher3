@@ -14,5 +14,12 @@
   "cache": {
     "reuse_out_dir": true,
     "remote_cache": false
+  },
+  "launcher_project": {
+    "path": "packages/apps/Launcher3",
+    "name": "packages_apps_Launcher3",
+    "remote": "quickstep-fork",
+    "fetch": "https://github.com/a03corerooted-dev-ctrl",
+    "revision": "refs/heads/16.2-transition-coordination"
   }
 }
