@@ -3934,6 +3934,8 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease taskViewLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
+        mGestureSurfaceLease = null;
+        mGestureTaskViewLease = null;
         cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
         mPendingTaskViewLease = taskViewLease;
@@ -4460,7 +4462,11 @@ public abstract class RecentsView<
                 if (mPendingAnimationLease == transitionLease) {
                     mPendingAnimationLease = null;
                 }
+                if (mPendingTaskViewLease == taskViewLease) {
+                    mPendingTaskViewLease = null;
+                }
                 mTransitionCoordinator.release(transitionLease);
+                mTransitionCoordinator.release(taskViewLease);
                 mTaskViewsDismissPrimaryTranslations.clear();
 
                 if (!dismissingForSplitSelection && success) {
@@ -4672,7 +4678,7 @@ public abstract class RecentsView<
         mPendingTaskViewLease = taskViewLease;
         mPendingAnimation = anim;
         mPendingAnimation.addEndListener(isSuccess -> {
-            if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+            if (!ownsPendingTransition(transitionLease, taskViewLease)) {
                 return;
             }
             if (isSuccess) {
@@ -4685,6 +4691,9 @@ public abstract class RecentsView<
 
                 // Remove all the task views now
                 finishRecentsAnimation(true /* toHome */, false /* shouldPip */, () -> {
+                    if (!ownsPendingTransition(transitionLease, taskViewLease)) {
+                        return;
+                    }
                     UI_HELPER_EXECUTOR.getHandler().post(
                             ActivityManagerWrapper.getInstance()::removeAllRecentTasks);
                     removeAllTaskViews();
@@ -6230,6 +6239,8 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease taskViewLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_LAUNCH);
+        mGestureSurfaceLease = null;
+        mGestureTaskViewLease = null;
         cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
         mPendingTaskViewLease = taskViewLease;
@@ -6248,7 +6259,7 @@ public abstract class RecentsView<
             }
         });
         mPendingAnimation.addEndListener(isSuccess -> {
-            if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+            if (!ownsPendingTransition(transitionLease, taskViewLease)) {
                 return;
             }
             if (isSuccess) {
@@ -6267,11 +6278,11 @@ public abstract class RecentsView<
                     onTaskLaunchAnimationEnd(true /* success */);
                 } else {
                     finishRecentsAnimation(true /* toHome */, () -> {
-                        if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                        if (!ownsPendingTransition(transitionLease, taskViewLease)) {
                             return;
                         }
                         taskView.launchWithoutAnimation(() -> {
-                            if (mTransitionCoordinator.isCurrent(transitionLease)) {
+                            if (ownsPendingTransition(transitionLease, taskViewLease)) {
                                 onTaskLaunchAnimationEnd(true /* success */);
                                 finishPendingAnimation(transitionLease);
                             }
