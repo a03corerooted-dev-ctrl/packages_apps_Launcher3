@@ -34,13 +34,13 @@ public final class AnimationPreviewPreference extends Preference
     }
 
     @Override
-    protected void onAttached() {
+    public void onAttached() {
         super.onAttached();
         LauncherPrefs.getPrefs(getContext()).registerOnSharedPreferenceChangeListener(this);
     }
 
     @Override
-    protected void onDetached() {
+    public void onDetached() {
         LauncherPrefs.getPrefs(getContext()).unregisterOnSharedPreferenceChangeListener(this);
         super.onDetached();
     }
