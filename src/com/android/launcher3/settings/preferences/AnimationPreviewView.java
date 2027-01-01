@@ -42,7 +42,6 @@ public final class AnimationPreviewView extends View {
 
     public AnimationPreviewView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
     public void setParameters(int durationScale, int gestureSensitivity, int velocityScale,
