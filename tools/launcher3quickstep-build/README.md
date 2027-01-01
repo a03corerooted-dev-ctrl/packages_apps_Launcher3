@@ -32,6 +32,18 @@ The `index` command safely installs the opt-in Go singleton from `soong/quickste
 
 For an explicit graph read, `analyze` accepts `--module-info`, `--java-deps`, and `--cc-deps`.
 
+## CI source selection
+
+The GitHub Actions APK workflow does not sync the full Lunaris manifest. Before sync,
+`prepare_sparse_manifest.py` keeps the target build/toolchain seed and the specific
+Lunaris providers (`axion-sdk`, `lineage-sdk`, and the relevant vendor library
+repositories), then removes unrelated projects from the active local manifest.
+The selected project list is attached to the build artifact as `manifest-report.json`.
+
+This is a deliberately conservative bootstrap set, not a proven complete Soong
+dependency closure. If Soong reports a missing module or project, add the exact
+owning repository to the seed and rerun; do not restore the full ROM manifest.
+
 ## Important engineering boundary
 
 The custom Soong extension adds a graph-export singleton; it does **not** prune Soong's global Android.bp parsing, mutators, or module variants. That pruning is deliberately not attempted until the exporter has been compiled and its closure compared against normal Ninja target dependencies. The reduced manifest is a candidate derived from the resolved module directories, not proof of a complete checkout: Soong global scanning, namespaces, defaults, generated modules, host tools, and product configuration still require validation before using it for a clean sparse sync. The installer modifies the local Soong checkout's `build/soong/Android.bp` and adds one Go source file; it refuses to overwrite a conflicting source file.
