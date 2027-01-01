@@ -1701,6 +1701,11 @@ public abstract class AbsSwipeUpHandler<
                 duration = Math.min(MAX_SWIPE_DURATION, 2 * baseDuration);
             }
         }
+        // Apply the global motion duration scale before RecentsView uses this duration
+        // for its page snap, keeping the task surface and task-card motion synchronized.
+        duration = Math.max(1L, Math.round(duration
+                * AnimationStyleConfig.getDurationScale(mContext)));
+
         Interpolator interpolator;
         STATE state = mContainerInterface.stateFromGestureEndTarget(endTarget);
         if (isKeyboardTaskFocusPending()) {
@@ -1722,10 +1727,12 @@ public abstract class AbsSwipeUpHandler<
                     == NavigationMode.THREE_BUTTONS;
             boolean isNotInDesktop = !DesktopVisibilityController.INSTANCE.get(
                     mContext).isInDesktopMode(mContext.getDisplayId());
-            duration = mContainer != null && mContainer.getDeviceProfile().isTaskbarPresent
-                    ? QuickstepTransitionManager.getTaskbarToHomeDuration(
-                    (isThreeButton || isPinnedTaskbar) && isNotInDesktop)
-                    : StaggeredWorkspaceAnim.DURATION_MS;
+            duration = Math.max(1L, Math.round((
+                    mContainer != null && mContainer.getDeviceProfile().isTaskbarPresent
+                            ? QuickstepTransitionManager.getTaskbarToHomeDuration(
+                                    (isThreeButton || isPinnedTaskbar) && isNotInDesktop)
+                            : StaggeredWorkspaceAnim.DURATION_MS)
+                    * AnimationStyleConfig.getDurationScale(mContext)));
             SystemUiProxy.INSTANCE.get(mContext).updateContextualEduStats(
                     mGestureState.isTrackpadGesture(), GestureType.HOME);
         } else if (endTarget == REJECT_HOME) {
