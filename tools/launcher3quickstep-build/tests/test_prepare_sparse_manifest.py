@@ -17,8 +17,12 @@ class SparseManifestTest(unittest.TestCase):
         xml = ET.Element("manifest")
         for path in sorted(SPARSE.SEED_PATHS):
             ET.SubElement(xml, "project", {"name": "seed/" + path.replace("/", "_"), "path": path})
+        for path in sorted(SPARSE.LUNARIS_PROJECT_PATHS):
+            ET.SubElement(xml, "project", {
+                "name": "lunaris/" + path.replace("/", "_"), "path": path, "groups": "default"
+            })
         ET.SubElement(xml, "project", {
-            "name": "default/project", "path": "external/toolchain-utils", "groups": "default"
+            "name": "unrelated/default", "path": "packages/apps/Unused", "groups": "default"
         })
         ET.SubElement(xml, "project", {
             "name": "unused/project", "path": "device/unused", "groups": "pdk"
@@ -38,7 +42,8 @@ class SparseManifestTest(unittest.TestCase):
             removed = {node.get("path") for node in emitted.findall("remove-project")}
             self.assertIn("device/unused", removed)
             self.assertNotIn("packages/apps/Launcher3", removed)
-            self.assertNotIn("external/toolchain-utils", removed)
+            self.assertNotIn("axion-sdk", removed)
+            self.assertIn("packages/apps/Unused", removed)
 
     def test_fails_closed_when_required_project_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
