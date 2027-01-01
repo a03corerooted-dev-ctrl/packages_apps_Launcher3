@@ -618,7 +618,12 @@ constructor(
      * corresponding [TransformingTouchDelegate].
      */
     open fun getTaskIcons(): Sequence<Pair<TaskViewIcon, TransformingTouchDelegate>> =
-        taskContainers.asSequence().map() { it.iconView to it.iconTouchDelegate }
+        taskContainers.asSequence().map() {
+            val iconScale = AnimationStyleConfig.getIconScale(context)
+            it.iconView.asView().scaleX = iconScale
+            it.iconView.asView().scaleY = iconScale
+            it.iconView to it.iconTouchDelegate
+        }
 
     /**
      * Returns an animator of [settledProgressDismiss] that transition in with a built-in
