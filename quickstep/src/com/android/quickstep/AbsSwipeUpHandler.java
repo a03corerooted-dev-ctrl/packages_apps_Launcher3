@@ -239,7 +239,7 @@ public abstract class AbsSwipeUpHandler<
     private boolean mRecentsViewScrollLinked = false;
     @Nullable private TransitionCoordinator.Lease mTransitionLease;
     private float mLastTransitionProgress;
-    private long mLastTransitionUpdateTimeMs;
+    private long mLastTransitionUpdateTimeNs;
     // The previous task view type before the user quick switches between tasks
     private TaskViewType mPreviousTaskViewType;
 
@@ -812,7 +812,7 @@ public abstract class AbsSwipeUpHandler<
                                 mCurrentShift.value, 0f, 0f, null, null));
             }
             mLastTransitionProgress = mCurrentShift.value;
-            mLastTransitionUpdateTimeMs = SystemClock.uptimeMillis();
+            mLastTransitionUpdateTimeNs = System.nanoTime();
             mStateCallback.runOnceAtState(STATE_HANDLER_INVALIDATED, this::releaseTransitionLease);
         }
         if (mContinuingLastGesture) {
@@ -1084,15 +1084,24 @@ public abstract class AbsSwipeUpHandler<
      * can continue from the same physical state instead of restarting at a stale fraction.
      */
     private void updateTransitionState() {
+        updateTransitionState(null);
+    }
+
+    private void updateTransitionState(@Nullable PointF gestureVelocityPxPerMs) {
         if (mRecentsView == null || mTransitionLease == null) {
             return;
         }
-        long now = SystemClock.uptimeMillis();
+        long now = System.nanoTime();
         float progress = Utilities.boundToRange(mCurrentShift.value, 0f, 1f);
-        long elapsed = now - mLastTransitionUpdateTimeMs;
-        float velocityY = elapsed > 0
-                ? (progress - mLastTransitionProgress) * 1000f / elapsed
+        long elapsedNs = now - mLastTransitionUpdateTimeNs;
+        float velocityY = elapsedNs > 0
+                ? (progress - mLastTransitionProgress) * 1_000_000_000f / elapsedNs
                 : 0f;
+        if (gestureVelocityPxPerMs != null && mTransitionDragLength > 0) {
+            float primaryVelocity = getOrientationHandler().getPrimaryValue(
+                    gestureVelocityPxPerMs.x, gestureVelocityPxPerMs.y);
+            velocityY = -primaryVelocity * 1000f / mTransitionDragLength;
+        }
         velocityY = Utilities.boundToRange(velocityY, -8f, 8f);
         GestureEndTarget endTarget = mGestureState.getEndTarget();
         String toState = endTarget == null ? null : endTarget.name();
@@ -1100,7 +1109,7 @@ public abstract class AbsSwipeUpHandler<
                 new TransitionCoordinator.TransitionState(
                         progress, 0f, velocityY, null, toState));
         mLastTransitionProgress = progress;
-        mLastTransitionUpdateTimeMs = now;
+        mLastTransitionUpdateTimeNs = now;
     }
 
     private void updateLauncherTransitionProgress() {
@@ -1302,6 +1311,7 @@ public abstract class AbsSwipeUpHandler<
     @UiThread
     public void onGestureEnded(
             float endVelocityPxPerMs, PointF velocityPxPerMs, boolean horizontalTouchSlopPassed) {
+        updateTransitionState(velocityPxPerMs);
         float flingThreshold = mContext.getResources()
                 .getDimension(R.dimen.quickstep_fling_threshold_speed);
         boolean isFling = mGestureStarted && !mIsMotionPaused
