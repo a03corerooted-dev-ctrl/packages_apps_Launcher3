@@ -80,7 +80,10 @@ public class SurfaceTransactionApplier extends ReleaseCheck {
 
     protected boolean onApplyMessage(Message msg) {
         if (msg.what == MSG_UPDATE_SEQUENCE_NUMBER) {
-            setCanRelease(msg.arg1 == mLastSequenceNumber);
+            // A delayed callback from an older frame must not undo a newer completion.
+            if (msg.arg1 == mLastSequenceNumber) {
+                setCanRelease(true);
+            }
             return true;
         }
         return false;
@@ -93,12 +96,16 @@ public class SurfaceTransactionApplier extends ReleaseCheck {
      *               this method to avoid synchronization issues.
      */
     public void scheduleApply(SurfaceTransaction params) {
-        if (!mInitialized) {
+        ViewRootImpl targetViewRoot = mTargetViewRootImpl;
+        if (!mInitialized || targetViewRoot == null) {
             params.getTransaction().apply();
             return;
         }
-        View view = mTargetViewRootImpl.getView();
+        View view = targetViewRoot.getView();
         if (view == null) {
+            // The anchor detached before this transaction was queued. Apply directly rather than
+            // dropping the transaction and leaving its caller waiting on an uncompleted frame.
+            params.getTransaction().apply();
             return;
         }
         Transaction t = params.getTransaction();
@@ -106,7 +113,7 @@ public class SurfaceTransactionApplier extends ReleaseCheck {
         mLastSequenceNumber++;
         final int toApplySeqNo = mLastSequenceNumber;
         setCanRelease(false);
-        mTargetViewRootImpl.registerRtFrameCallback(frame -> {
+        targetViewRoot.registerRtFrameCallback(frame -> {
             if (mBarrierSurfaceControl == null || !mBarrierSurfaceControl.isValid()) {
                 // Won't sync with anything, but we still need to apply the transaction
                 t.apply();
@@ -114,7 +121,7 @@ public class SurfaceTransactionApplier extends ReleaseCheck {
                         .sendToTarget();
                 return;
             }
-            mTargetViewRootImpl.mergeWithNextTransaction(t, frame);
+            targetViewRoot.mergeWithNextTransaction(t, frame);
             Message.obtain(mApplyHandler, MSG_UPDATE_SEQUENCE_NUMBER, toApplySeqNo, 0)
                     .sendToTarget();
         });
