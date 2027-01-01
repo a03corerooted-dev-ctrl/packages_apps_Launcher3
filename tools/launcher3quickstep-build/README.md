@@ -36,7 +36,7 @@ For an explicit graph read, `analyze` accepts `--module-info`, `--java-deps`, an
 
 The custom Soong extension adds a graph-export singleton; it does **not** prune Soong's global Android.bp parsing, mutators, or module variants. That pruning is deliberately not attempted until the exporter has been compiled and its closure compared against normal Ninja target dependencies. The reduced manifest is a candidate derived from the resolved module directories, not proof of a complete checkout: Soong global scanning, namespaces, defaults, generated modules, host tools, and product configuration still require validation before using it for a clean sparse sync. The installer modifies the local Soong checkout's `build/soong/Android.bp` and adds one Go source file; it refuses to overwrite a conflicting source file.
 
-The cache metadata is not a remote cache and does not save/restore archives. It preserves the normal incremental build state in `OUT_DIR`. No successful APK build or runner-capacity result is claimed until an actual Android 16 build has been run.
+The cache metadata is not a remote cache and does not save/restore archives. It preserves the normal incremental build state in `OUT_DIR`. The Go singleton has not yet been compiled or exercised against the live LunarisOS 16.2 source tree, and no APK build or runner-capacity result is claimed until that integration run succeeds.
 
 ## Scope
 
