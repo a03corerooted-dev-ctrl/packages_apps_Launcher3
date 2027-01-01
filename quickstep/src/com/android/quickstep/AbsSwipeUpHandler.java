@@ -1098,7 +1098,8 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private void updateTransitionState(@Nullable PointF gestureVelocityPxPerMs) {
-        if (mRecentsView == null || mTransitionLease == null) {
+        if (mRecentsView == null || mTransitionLease == null
+                || !mRecentsView.isTransitionLeaseCurrent(mTransitionLease)) {
             return;
         }
         long now = System.nanoTime();
