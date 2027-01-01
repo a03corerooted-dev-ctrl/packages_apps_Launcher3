@@ -238,6 +238,8 @@ public abstract class AbsSwipeUpHandler<
     protected boolean mCanceled;
     private boolean mRecentsViewScrollLinked = false;
     @Nullable private TransitionCoordinator.Lease mTransitionLease;
+    private float mLastTransitionProgress;
+    private long mLastTransitionUpdateTimeMs;
     // The previous task view type before the user quick switches between tasks
     private TaskViewType mPreviousTaskViewType;
 
@@ -801,6 +803,16 @@ public abstract class AbsSwipeUpHandler<
         if (mRecentsView != null) {
             mTransitionLease = mRecentsView.claimTransitionLease(
                     TransitionCoordinator.Owner.GESTURE);
+            if (mContinuingLastGesture && mTransitionLease.state != null) {
+                // Restore the last committed progress before the new handler starts writing.
+                mCurrentShift.value = mTransitionLease.state.progress;
+            } else {
+                mRecentsView.updateTransitionState(mTransitionLease,
+                        new TransitionCoordinator.TransitionState(
+                                mCurrentShift.value, 0f, 0f, null, null));
+            }
+            mLastTransitionProgress = mCurrentShift.value;
+            mLastTransitionUpdateTimeMs = SystemClock.uptimeMillis();
             mStateCallback.runOnceAtState(STATE_HANDLER_INVALIDATED, this::releaseTransitionLease);
         }
         if (mContinuingLastGesture) {
@@ -1060,10 +1072,35 @@ public abstract class AbsSwipeUpHandler<
         if (!ownsTransitionSurface()) {
             return;
         }
+        updateTransitionState();
         updateSysUiFlags(mCurrentShift.value);
         applyScrollAndTransform();
 
         updateLauncherTransitionProgress();
+    }
+
+    /**
+     * Publishes normalized progress and an estimated vertical velocity so a replacement handler
+     * can continue from the same physical state instead of restarting at a stale fraction.
+     */
+    private void updateTransitionState() {
+        if (mRecentsView == null || mTransitionLease == null) {
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        float progress = Utilities.boundToRange(mCurrentShift.value, 0f, 1f);
+        long elapsed = now - mLastTransitionUpdateTimeMs;
+        float velocityY = elapsed > 0
+                ? (progress - mLastTransitionProgress) * 1000f / elapsed
+                : 0f;
+        velocityY = Utilities.boundToRange(velocityY, -8f, 8f);
+        GestureEndTarget endTarget = mGestureState.getEndTarget();
+        String toState = endTarget == null ? null : endTarget.name();
+        mRecentsView.updateTransitionState(mTransitionLease,
+                new TransitionCoordinator.TransitionState(
+                        progress, 0f, velocityY, null, toState));
+        mLastTransitionProgress = progress;
+        mLastTransitionUpdateTimeMs = now;
     }
 
     private void updateLauncherTransitionProgress() {
