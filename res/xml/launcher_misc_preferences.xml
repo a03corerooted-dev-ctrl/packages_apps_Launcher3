@@ -64,7 +64,139 @@
         android:key="pref_suggestions"
         android:summary="@string/suggestion_pref_screen_desc">
         <intent android:action="android.settings.ACTION_CONTENT_SUGGESTIONS_SETTINGS" />
+        <androidx.preference.PreferenceScreen
+        android:key="pref_animation_tuning"
+        android:persistent="false"
+        android:title="@string/animation_tuning_title"
+        android:summary="@string/animation_tuning_summary">
+
+        <PreferenceCategory
+            android:key="animation_preview_category"
+            android:title="@string/animation_preview_category_title">
+
+            <com.android.launcher3.settings.preferences.AnimationPreviewPreference
+                android:key="pref_animation_preview"
+                android:title="@string/animation_preview_title"
+                android:summary="@string/animation_preview_summary"
+                launcher:iconSpaceReserved="false" />
+        </PreferenceCategory>
+
+        <PreferenceCategory
+            android:key="animation_motion_category"
+            android:title="@string/animation_motion_category_title">
+
+            <ListPreference
+                android:key="pref_transition_motion_profile"
+                android:title="@string/animation_motion_profile_title"
+                android:summary="@string/animation_motion_profile_summary"
+                android:entries="@array/animation_motion_profile_entries"
+                android:entryValues="@array/animation_motion_profile_values"
+                android:defaultValue="fluid"
+                android:persistent="true"
+                launcher:iconSpaceReserved="false" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_duration_scale"
+                android:title="@string/transition_duration_scale_title"
+                android:summary="@string/transition_duration_scale_summary"
+                android:defaultValue="100"
+                android:min="70"
+                android:max="140"
+                settings:units="%" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_gesture_sensitivity"
+                android:title="@string/transition_gesture_sensitivity_title"
+                android:summary="@string/transition_gesture_sensitivity_summary"
+                android:defaultValue="100"
+                android:min="70"
+                android:max="130"
+                settings:units="%" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_velocity_scale"
+                android:title="@string/animation_velocity_scale_title"
+                android:summary="@string/animation_velocity_scale_summary"
+                android:defaultValue="100"
+                android:min="0"
+                android:max="200"
+                settings:units="%" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_spring_stiffness"
+                android:title="@string/transition_spring_stiffness_title"
+                android:summary="@string/transition_spring_stiffness_summary"
+                android:defaultValue="200"
+                android:min="100"
+                android:max="400" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_spring_damping"
+                android:title="@string/transition_spring_damping_title"
+                android:summary="@string/transition_spring_damping_summary"
+                android:defaultValue="50"
+                android:min="25"
+                android:max="100"
+                settings:units="%" />
+        </PreferenceCategory>
+
+        <PreferenceCategory
+            android:key="animation_geometry_category"
+            android:title="@string/animation_geometry_category_title">
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_offset_x"
+                android:title="@string/animation_offset_x_title"
+                android:summary="@string/animation_offset_x_summary"
+                android:defaultValue="0"
+                android:min="-80"
+                android:max="80"
+                settings:units="dp" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_offset_y"
+                android:title="@string/animation_offset_y_title"
+                android:summary="@string/animation_offset_y_summary"
+                android:defaultValue="0"
+                android:min="-80"
+                android:max="80"
+                settings:units="dp" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_depth"
+                android:title="@string/animation_depth_title"
+                android:summary="@string/animation_depth_summary"
+                android:defaultValue="50"
+                android:min="0"
+                android:max="100"
+                settings:units="%" />
+        </PreferenceCategory>
+
+        <PreferenceCategory
+            android:key="animation_appearance_category"
+            android:title="@string/animation_appearance_category_title">
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_icon_scale"
+                android:title="@string/animation_icon_scale_title"
+                android:summary="@string/animation_icon_scale_summary"
+                android:defaultValue="100"
+                android:min="70"
+                android:max="130"
+                settings:units="%" />
+
+            <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+                android:key="pref_transition_task_scale"
+                android:title="@string/animation_task_scale_title"
+                android:summary="@string/animation_task_scale_summary"
+                android:defaultValue="100"
+                android:min="85"
+                android:max="115"
+                settings:units="%" />
+        </PreferenceCategory>
     </androidx.preference.PreferenceScreen>
+
+</androidx.preference.PreferenceScreen>
 
      <com.android.launcher3.settings.preferences.CustomSeekBarPreference
         android:key="pref_blur_depth"
