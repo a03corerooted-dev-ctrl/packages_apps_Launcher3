@@ -4237,7 +4237,7 @@ public abstract class RecentsView<
         mPendingAnimation.addEndListener(new Consumer<>() {
             @Override
             public void accept(Boolean success) {
-                if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                if (!ownsPendingTransition(transitionLease, taskViewLease)) {
                     return;
                 }
                 if (mEnableDrawingLiveTile && dismissedTaskView != null
@@ -4251,7 +4251,7 @@ public abstract class RecentsView<
 
             @SuppressWarnings("WrongCall")
             private void onEnd(boolean success) {
-                if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                if (!ownsPendingTransition(transitionLease, taskViewLease)) {
                     return;
                 }
                 // Reset task translations as they may have updated via animations in
@@ -4673,6 +4673,8 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease taskViewLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
+        mGestureSurfaceLease = null;
+        mGestureTaskViewLease = null;
         cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
         mPendingTaskViewLease = taskViewLease;
