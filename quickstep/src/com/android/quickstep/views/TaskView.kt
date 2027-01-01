@@ -1154,7 +1154,8 @@ constructor(
         }
         // Grouped split-task cards keep their native joint geometry. Single-task cards use the
         // same scale as the remote task surface so the live tile and thumbnail stay aligned.
-        animationScale = if (taskContainers.size > 1) {
+        animationScale = if (taskContainers.size > 1
+            || container.deviceProfile.getDeviceProperties().isTablet()) {
             1f
         } else {
             AnimationStyleConfig.getTaskScale(context)
