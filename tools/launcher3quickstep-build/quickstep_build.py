@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, hashlib, json, os, platform, shutil, subprocess, sys, zipfile
 import xml.etree.ElementTree as ET
+import copy
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -108,7 +109,7 @@ class SourceResolver:
             if not base or path == base or path.startswith(base + "/") or base.startswith(path + "/"):
                 matches.append(project)
         return matches
-    def resolve(self, graph: dict[str, Any], output: Path) -> dict[str, Any]:
+    def resolve(self, graph: dict[str, Any], output: Path, launcher_project: dict[str, str] | None = None) -> dict[str, Any]:
         unresolved = graph.get("unresolved_dependencies", [])
         if unresolved: raise BuildError("unresolved module references; refusing incomplete manifest: " + ", ".join(unresolved[:25]))
         paths = self.BOOTSTRAP | set(as_list(graph.get("module_paths"))) | set(as_list(graph.get("source_paths")))
@@ -120,11 +121,22 @@ class SourceResolver:
                 for project in projects: selected[project.get("name", "")] = project
         if uncovered: raise BuildError("manifest has no project for graph paths: " + ", ".join(uncovered[:25]))
         out = ET.Element(self.root.tag, self.root.attrib)
+        if launcher_project:
+            out.append(ET.Element("remote", {
+                "name": launcher_project["remote"],
+                "fetch": launcher_project["fetch"],
+            }))
         for child in list(self.root):
             if child.tag == "project":
-                if child.get("name") in selected: out.append(child)
+                if child.get("name") in selected:
+                    project = copy.deepcopy(child)
+                    if launcher_project and self.norm(project.get("path", "")) == launcher_project["path"]:
+                        project.set("name", launcher_project["name"])
+                        project.set("remote", launcher_project["remote"])
+                        project.set("revision", launcher_project["revision"])
+                    out.append(project)
             elif child.tag in {"remote", "default", "notice", "manifest-server", "repo-hooks", "superproject", "contactinfo"}:
-                out.append(child)
+                out.append(copy.deepcopy(child))
         ET.indent(out, space="  ")
         output.parent.mkdir(parents=True, exist_ok=True)
         ET.ElementTree(out).write(output, encoding="utf-8", xml_declaration=True)
@@ -244,7 +256,9 @@ def main():
             graph["source_root"] = str(top); save_json(Path(args.output), graph)
             print(f"GRAPH={args.output} MODULES={graph['module_count']} UNRESOLVED={len(graph['unresolved_dependencies'])}")
         elif args.command == "sources":
-            result = SourceResolver(Path(args.manifest)).resolve(load_json(Path(args.graph)), Path(args.output))
+            result = SourceResolver(Path(args.manifest)).resolve(
+                load_json(Path(args.graph)), Path(args.output), profile.get("launcher_project")
+            )
             save_json(Path(args.report), result); print(json.dumps(result, indent=2))
         else:
             top = Path(args.top).resolve() if args.top else find_top(ROOT)
