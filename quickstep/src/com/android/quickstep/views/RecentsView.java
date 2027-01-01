@@ -6123,11 +6123,16 @@ public abstract class RecentsView<
     }
 
     /** Clears the existing PendingAnimation. */
-    /** Clears the existing PendingAnimation. */
+    /** Cancels and clears the existing PendingAnimation. */
     public void clearPendingAnimation() {
+        PendingAnimation pendingAnimation = mPendingAnimation;
+        TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
         mPendingAnimation = null;
-        mTransitionCoordinator.release(mPendingAnimationLease);
         mPendingAnimationLease = null;
+        mTransitionCoordinator.release(pendingLease);
+        if (pendingAnimation != null) {
+            pendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+        }
     }
 
     public PendingAnimation createTaskLaunchAnimation(
