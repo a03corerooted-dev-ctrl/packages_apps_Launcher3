@@ -144,6 +144,14 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
      */
     public void startWithVelocity(Context context, boolean goingToEnd,
             float velocityPxPerMs, float endDistance, long animationDuration) {
+        float profileVelocityScale = LauncherPrefs.TRANSITION_VELOCITY_SCALE.get(context) / 100f;
+        String motionProfile = LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context);
+        if ("flow_velocity".equals(motionProfile)) {
+            profileVelocityScale *= 1.2f;
+        } else if ("balanced".equals(motionProfile)) {
+            profileVelocityScale *= 0.85f;
+        }
+        velocityPxPerMs *= profileVelocityScale;
         float distanceInverse = 1 / Math.abs(endDistance);
         float velocityProgressPerMs = velocityPxPerMs * distanceInverse;
 
