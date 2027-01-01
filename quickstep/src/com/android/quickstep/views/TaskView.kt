@@ -98,6 +98,7 @@ import com.android.quickstep.recents.ui.viewmodel.TaskTileUiState
 import com.android.quickstep.recents.ui.viewmodel.TaskViewModel
 import com.android.quickstep.task.TaskDismissButtonState
 import com.android.quickstep.task.thumbnail.TaskContentView
+import com.android.quickstep.util.AnimationStyleConfig
 import com.android.quickstep.util.ActiveGestureErrorDetector
 import com.android.quickstep.util.ActiveGestureLog
 import com.android.quickstep.util.BorderAnimator
@@ -1468,6 +1469,9 @@ constructor(
 
     protected fun setIcon(iconView: TaskViewIcon, icon: Drawable?) {
         with(iconView) {
+            val iconScale = AnimationStyleConfig.getIconScale(context)
+            asView().scaleX = iconScale
+            asView().scaleY = iconScale
             if (icon != null) {
                 setDrawable(icon)
                 asView().setOnClickListener {
