@@ -2152,8 +2152,10 @@ constructor(
     fun getSizeAdjustment(fullscreenEnabled: Boolean) = if (fullscreenEnabled) nonGridScale else 1f
 
     private fun applyScale() {
+        val overviewProgress = 1f - fullscreenProgress
+        val configuredScale = 1f + (animationScale - 1f) * overviewProgress
         val scale =
-            animationScale * persistentScale * dismissScale * recentsScale *
+            configuredScale * persistentScale * dismissScale * recentsScale *
                 Utilities.mapRange(modalness, 1f, modalScale)
         scaleX = scale
         scaleY = scale
@@ -2195,7 +2197,7 @@ constructor(
         }
         taskContainers.forEach { it.overlay.setFullscreenProgress(fullscreenProgress) }
         updateSettledProgressFullscreen(fullscreenProgress)
-        updateFullscreenParams()
+        applyScale()
     }
 
     protected fun updateSettledProgressFullscreen(fullscreenProgress: Float) {
