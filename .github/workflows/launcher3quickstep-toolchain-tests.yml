@@ -19,6 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check Python syntax
-        run: python3 -m py_compile tools/launcher3quickstep-build/quickstep_build.py
+        run: python3 -m py_compile tools/launcher3quickstep-build/quickstep_build.py tools/launcher3quickstep-build/prepare_sparse_manifest.py
       - name: Run dependency and artifact tests
         run: python3 -m unittest discover -s tools/launcher3quickstep-build/tests -v
