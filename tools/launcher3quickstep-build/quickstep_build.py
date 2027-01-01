@@ -47,7 +47,10 @@ class DependencyResolver:
                 if not isinstance(raw, dict): continue
                 dst = self.modules.setdefault(name, {})
                 for key, value in raw.items():
-                    if key in ("dependencies", "path", "srcs", "installed", "class"):
+                    if key in ("dependencies", "required", "host_dependencies", "target_dependencies",
+                               "static_libs", "shared_libs", "system_shared_libs",
+                               "runtime_dependencies", "static_dependencies", "data_dependencies",
+                               "path", "srcs", "installed", "class"):
                         dst[key] = sorted(set(as_list(dst.get(key)) + as_list(value)))
                     else: dst[key] = value
 
@@ -61,7 +64,11 @@ class DependencyResolver:
             visited.add(name)
             item = self.modules.get(name)
             if item is None: unresolved.add(name); continue
-            deps = sorted(set(as_list(item.get("dependencies"))))
+            dependency_fields = ("dependencies", "required", "host_dependencies",
+                                 "target_dependencies", "static_libs", "shared_libs",
+                                 "system_shared_libs", "runtime_dependencies",
+                                 "static_dependencies", "data_dependencies")
+            deps = sorted({dep for field in dependency_fields for dep in as_list(item.get(field))})
             edges[name] = deps
             for dep in deps:
                 if dep not in self.modules: unresolved.add(dep)
