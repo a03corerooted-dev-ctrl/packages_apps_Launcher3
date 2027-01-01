@@ -40,6 +40,23 @@
             android:min="70"
             android:max="130"
             settings:units="%" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_transition_spring_stiffness"
+            android:title="@string/transition_spring_stiffness_title"
+            android:summary="@string/transition_spring_stiffness_summary"
+            android:defaultValue="200"
+            android:min="100"
+            android:max="400" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_transition_spring_damping"
+            android:title="@string/transition_spring_damping_title"
+            android:summary="@string/transition_spring_damping_summary"
+            android:defaultValue="50"
+            android:min="25"
+            android:max="100"
+            settings:units="%" />
     </PreferenceCategory>
 
     <PreferenceCategory
