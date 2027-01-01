@@ -38,7 +38,12 @@ class DependencyResolver:
             if not path.is_file():
                 if path == paths[0]: raise BuildError(f"required module index missing: {path}")
                 continue
-            for name, raw in load_json(path).items():
+            data = load_json(path)
+            # ccdeps serializes its module map under a top-level "modules" key;
+            # Java deps and module-info are top-level module-name maps.
+            if isinstance(data.get("modules"), dict):
+                data = data["modules"]
+            for name, raw in data.items():
                 if not isinstance(raw, dict): continue
                 dst = self.modules.setdefault(name, {})
                 for key, value in raw.items():
@@ -219,7 +224,9 @@ def main():
             command_index(args, profile)
         elif args.command == "analyze":
             top = Path(args.top).resolve() if args.top else find_top(ROOT)
-            graph = DependencyResolver([Path(args.module_info), top / args.java_deps, top / args.cc_deps]).resolve(profile["target"])
+            module_info = Path(args.module_info)
+            if not module_info.is_absolute(): module_info = top / module_info
+            graph = DependencyResolver([module_info, top / args.java_deps, top / args.cc_deps]).resolve(profile["target"])
             graph["source_root"] = str(top); save_json(Path(args.output), graph)
             print(f"GRAPH={args.output} MODULES={graph['module_count']} UNRESOLVED={len(graph['unresolved_dependencies'])}")
         elif args.command == "sources":
