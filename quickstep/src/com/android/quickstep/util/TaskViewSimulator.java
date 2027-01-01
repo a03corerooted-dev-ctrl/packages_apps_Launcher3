@@ -524,7 +524,9 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         // User tuning is applied only toward the overview endpoint. The app endpoint remains
         // geometrically unchanged, preventing a configured offset from leaking into the app.
         float overviewProgress = 1f - fullScreenProgress;
-        if (overviewProgress > 0f) {
+        if (overviewProgress > 0f && mSplitBounds == null) {
+            // Keep paired split-screen surfaces aligned; independently scaling each half would
+            // introduce a seam or gap between the two app windows.
             float offsetX = AnimationStyleConfig.getOffsetX(mContext) * overviewProgress;
             float offsetY = AnimationStyleConfig.getOffsetY(mContext) * overviewProgress;
             mMatrix.postTranslate(offsetX, offsetY);
