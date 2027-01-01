@@ -1368,7 +1368,12 @@ public abstract class AbsSwipeUpHandler<
 
     private void endRunningWindowAnim(boolean cancel) {
         if (mParallelRunningAnim != null) {
-            mParallelRunningAnim.end();
+            if (cancel) {
+                mParallelRunningAnim.cancel();
+            } else {
+                mParallelRunningAnim.end();
+            }
+            mParallelRunningAnim = null;
         }
         if (mRunningWindowAnim != null) {
             if (cancel) {
@@ -1384,6 +1389,7 @@ public abstract class AbsSwipeUpHandler<
                     }
                 }
             }
+            mRunningWindowAnim = null;
         }
     }
 
@@ -2571,6 +2577,8 @@ public abstract class AbsSwipeUpHandler<
         ActiveGestureProtoLogProxy.logAbsSwipeUpHandlerCancelCurrentAnimation();
         mCanceled = true;
         mCurrentShift.cancelAnimation();
+        endRunningWindowAnim(true);
+        endLauncherTransitionController();
         resetOverviewGestureState();
 
         // Cleanup when switching handlers
