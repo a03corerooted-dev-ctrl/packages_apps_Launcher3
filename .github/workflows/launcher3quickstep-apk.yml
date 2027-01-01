@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$ANDROID_TOP"
           cd "$ANDROID_TOP"
-          repo init -u https://github.com/Lunaris-AOSP/android -b 16.2 --git-lfs --depth=1
+          repo init -u https://github.com/Lunaris-AOSP/android -b 16.2 --git-lfs --depth=1 --groups=default,pdk
           mkdir -p .repo/local_manifests
           {
             echo '<?xml version="1.0" encoding="UTF-8"?>'
