@@ -140,6 +140,7 @@ jobs:
           fi
 
           mkdir -p "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep"
+          cp "$RUNNER_TEMP/launcher3quickstep-manifest-report.json" "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/manifest-report.json"
           apk="$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/Launcher3QuickStep.apk"
           cp "${apks[0]}" "$apk"
           unzip -t "$apk"
@@ -149,6 +150,9 @@ jobs:
           sha256sum "$apk" | tee "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/SHA256SUMS"
           echo "artifact=Launcher3QuickStep.apk" > "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
           echo "size_bytes=$(stat -c '%s' "$apk")" >> "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
+          echo "target=Launcher3QuickStep" >> "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
+          echo "lunch_target=$LUNCH_TARGET" >> "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
+          echo "source_commit=$GITHUB_SHA" >> "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
 
           AAPT2="$(find out/host/linux-x86/bin prebuilts -type f -name aapt2 -perm -u+x -print -quit 2>/dev/null || true)"
           if [[ -n "$AAPT2" ]]; then
