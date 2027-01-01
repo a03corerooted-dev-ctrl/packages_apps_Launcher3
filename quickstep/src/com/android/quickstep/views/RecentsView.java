@@ -6122,7 +6122,6 @@ public abstract class RecentsView<
         mTransitionCoordinator.release(lease);
     }
 
-    /** Clears the existing PendingAnimation. */
     /** Cancels and clears the existing PendingAnimation. */
     public void clearPendingAnimation() {
         PendingAnimation pendingAnimation = mPendingAnimation;
