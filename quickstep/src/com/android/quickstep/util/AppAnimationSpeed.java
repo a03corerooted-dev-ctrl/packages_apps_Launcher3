@@ -19,11 +19,12 @@ public final class AppAnimationSpeed {
     }
 
     public static float getLaunchScale(Context context) {
-        return switch (LauncherPrefs.APP_ANIMATION_SPEED.get(context)) {
+        float presetScale = switch (LauncherPrefs.APP_ANIMATION_SPEED.get(context)) {
             case "fast" -> FAST_DURATION / BASE_DURATION;
             case "medium" -> MEDIUM_DURATION / BASE_DURATION;
             default -> 1f;
         };
+        return presetScale * AnimationStyleConfig.getDurationScale(context);
     }
 
     public static float getCloseScale(Context context) {
