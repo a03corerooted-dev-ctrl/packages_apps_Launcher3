@@ -530,8 +530,9 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
             float offsetX = AnimationStyleConfig.getOffsetX(mContext) * overviewProgress;
             float offsetY = AnimationStyleConfig.getOffsetY(mContext) * overviewProgress;
             mMatrix.postTranslate(offsetX, offsetY);
-            float depthScale = AnimationStyleConfig.getDepthScale(mContext);
-            float taskScale = AnimationStyleConfig.getTaskScale(mContext);
+            boolean isTablet = mDp.getDeviceProperties().isTablet();
+            float depthScale = isTablet ? 1f : AnimationStyleConfig.getDepthScale(mContext);
+            float taskScale = isTablet ? 1f : AnimationStyleConfig.getTaskScale(mContext);
             float scale = 1f + ((depthScale * taskScale) - 1f) * overviewProgress;
             mMatrix.postScale(scale, scale, mTaskRect.exactCenterX(),
                     mTaskRect.exactCenterY());
