@@ -126,10 +126,15 @@ class SourceResolver:
         if uncovered: raise BuildError("manifest has no project for graph paths: " + ", ".join(uncovered[:25]))
         out = ET.Element(self.root.tag, self.root.attrib)
         if launcher_project:
-            out.append(ET.Element("remote", {
-                "name": launcher_project["remote"],
-                "fetch": launcher_project["fetch"],
-            }))
+            remotes = {remote.get("name"): remote.get("fetch") for remote in self.root.findall("remote")}
+            existing_fetch = remotes.get(launcher_project["remote"])
+            if existing_fetch and existing_fetch != launcher_project["fetch"]:
+                raise BuildError(f"manifest remote name collision: {launcher_project['remote']}")
+            if not existing_fetch:
+                out.append(ET.Element("remote", {
+                    "name": launcher_project["remote"],
+                    "fetch": launcher_project["fetch"],
+                }))
         for child in list(self.root):
             if child.tag == "project":
                 if child.get("name") in selected:
