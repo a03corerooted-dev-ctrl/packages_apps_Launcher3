@@ -30,12 +30,19 @@ public final class AnimationStyleConfig {
 
     public static float getDurationScale(Context context) {
         int value = LauncherPrefs.TRANSITION_DURATION_SCALE.get(context);
-        return clamp(value, MIN_DURATION_SCALE, MAX_DURATION_SCALE) / 100f;
+        float profileScale = "flow_velocity".equals(LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context))
+                ? 0.92f : "balanced".equals(LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context))
+                        ? 1.08f : 1f;
+        return clamp(value, MIN_DURATION_SCALE, MAX_DURATION_SCALE) / 100f * profileScale;
     }
 
     public static float getGestureSensitivity(Context context) {
         int value = LauncherPrefs.TRANSITION_GESTURE_SENSITIVITY.get(context);
-        return clamp(value, MIN_GESTURE_SENSITIVITY, MAX_GESTURE_SENSITIVITY) / 100f;
+        float profileScale = "flow_velocity".equals(LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context))
+                ? 1.08f : "balanced".equals(LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context))
+                        ? 0.94f : 1f;
+        return clamp(value, MIN_GESTURE_SENSITIVITY, MAX_GESTURE_SENSITIVITY) / 100f
+                * profileScale;
     }
 
 
@@ -48,7 +55,11 @@ public final class AnimationStyleConfig {
     }
 
     public static float getVelocityScale(Context context) {
-        return clamp(LauncherPrefs.TRANSITION_VELOCITY_SCALE.get(context), 0, 200) / 100f;
+        float profileScale = "flow_velocity".equals(LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context))
+                ? 1.2f : "balanced".equals(LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context))
+                        ? 0.85f : 1f;
+        return clamp(LauncherPrefs.TRANSITION_VELOCITY_SCALE.get(context), 0, 200) / 100f
+                * profileScale;
     }
 
     public static float getOffsetX(Context context) {
