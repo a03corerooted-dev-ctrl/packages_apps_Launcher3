@@ -89,7 +89,7 @@ class DependencyResolver:
 
 class SourceResolver:
     """Map graph paths to repo projects and emit a conservative flattened manifest."""
-    BOOTSTRAP = {"build/make", "build/soong", "build/bazel", "prebuilts/build-tools",
+    BOOTSTRAP = {"build/make", "build/soong", "build/blueprint", "build/bazel", "build/release", "prebuilts/build-tools",
                  "prebuilts/go", "prebuilts/jdk", "prebuilts/clang/host/linux-x86",
                  "prebuilts/sdk", "prebuilts/tools", "prebuilts/python"}
     def __init__(self, manifest: Path):
