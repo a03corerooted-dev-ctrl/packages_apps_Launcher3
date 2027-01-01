@@ -16,6 +16,8 @@
 package com.android.quickstep.util;
 
 import android.content.Context;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 
 import com.android.launcher3.LauncherPrefs;
 
@@ -26,7 +28,30 @@ public final class AnimationStyleConfig {
     private static final int MIN_GESTURE_SENSITIVITY = 70;
     private static final int MAX_GESTURE_SENSITIVITY = 130;
 
+    private static final Interpolator FLUID_INTERPOLATOR =
+            new PathInterpolator(0.22f, 0f, 0.2f, 1f);
+    private static final Interpolator FLOW_VELOCITY_INTERPOLATOR =
+            new PathInterpolator(0.08f, 0f, 0.48f, 1f);
+    private static final Interpolator BALANCED_INTERPOLATOR =
+            new PathInterpolator(0.4f, 0f, 0.2f, 1f);
+
     private AnimationStyleConfig() { }
+
+    /** Returns the curve selected for gesture settling, preserving the caller's fallback. */
+    public static Interpolator getMotionInterpolator(Context context,
+            Interpolator fallback) {
+        String profile = LauncherPrefs.TRANSITION_MOTION_PROFILE.get(context);
+        if ("flow_velocity".equals(profile)) {
+            return FLOW_VELOCITY_INTERPOLATOR;
+        }
+        if ("balanced".equals(profile)) {
+            return BALANCED_INTERPOLATOR;
+        }
+        if ("fluid".equals(profile)) {
+            return FLUID_INTERPOLATOR;
+        }
+        return fallback;
+    }
 
     public static float getDurationScale(Context context) {
         int value = LauncherPrefs.TRANSITION_DURATION_SCALE.get(context);
