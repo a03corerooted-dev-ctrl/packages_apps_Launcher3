@@ -75,7 +75,7 @@ public final class TransitionCoordinator {
         public final Channel channel;
         public final Owner owner;
         private final long mGeneration;
-        @Nullable public final TransitionState state;
+        @Nullable public volatile TransitionState state;
 
         private Lease(Channel channel, Owner owner, long generation,
                 @Nullable TransitionState state) {
@@ -126,7 +126,25 @@ public final class TransitionCoordinator {
         if (!isCurrent(current)) {
             return null;
         }
-        return claim(current.channel, nextOwner, state);
+        return claim(current.channel, nextOwner,
+                state != null ? state : current.state);
+    }
+
+    /** Updates the transferable snapshot while retaining the current lease capability. */
+    public synchronized boolean updateState(@Nullable Lease lease,
+            @Nullable TransitionState state) {
+        if (!isCurrent(lease)) {
+            return false;
+        }
+        lease.state = state;
+        return true;
+    }
+
+    /** Returns the current capability for a channel, if it has an owner. */
+    @Nullable
+    public synchronized Lease getCurrentLease(@NonNull Channel channel) {
+        ChannelState state = mChannels.get(channel);
+        return state == null ? null : state.lease;
     }
 
     public synchronized boolean isCurrent(@Nullable Lease lease) {
