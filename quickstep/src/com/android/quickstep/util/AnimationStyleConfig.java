@@ -38,15 +38,6 @@ public final class AnimationStyleConfig {
         return clamp(value, MIN_GESTURE_SENSITIVITY, MAX_GESTURE_SENSITIVITY) / 100f;
     }
 
-    public static float getSpringStiffnessScale(Context context) {
-        return clamp(LauncherPrefs.TRANSITION_SPRING_STIFFNESS.get(context), 100, 400)
-                / 200f;
-    }
-
-    public static float getSpringDampingScale(Context context) {
-        return clamp(LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context), 25, 100) / 50f;
-    }
-
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
