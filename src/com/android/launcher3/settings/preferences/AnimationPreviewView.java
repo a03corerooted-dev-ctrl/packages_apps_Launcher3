@@ -93,13 +93,14 @@ public final class AnimationPreviewView extends View {
         if (mAnimator != null) {
             mAnimator.cancel();
         }
+        float profileDurationScale = "flow_velocity".equals(mMotionProfile)
+                ? 0.92f : "balanced".equals(mMotionProfile) ? 1.08f : 1f;
+        float profileSensitivityScale = "flow_velocity".equals(mMotionProfile)
+                ? 1.08f : "balanced".equals(mMotionProfile) ? 0.94f : 1f;
+        float effectiveSensitivity = Math.max(50f,
+                mGestureSensitivity * profileSensitivityScale);
         long duration = Math.round(900f * mDurationScale / 100f
-                * 100f / Math.max(50, mGestureSensitivity));
-        if ("flow_velocity".equals(mMotionProfile)) {
-            duration = Math.round(duration * 0.88f);
-        } else if ("balanced".equals(mMotionProfile)) {
-            duration = Math.round(duration * 1.12f);
-        }
+                * profileDurationScale * 100f / effectiveSensitivity);
         mAnimator = ValueAnimator.ofFloat(0f, 1f);
         mAnimator.setDuration(Math.max(420, Math.min(1500, duration)));
         mAnimator.setRepeatCount(ValueAnimator.INFINITE);
@@ -186,7 +187,9 @@ public final class AnimationPreviewView extends View {
         float baseProgress = profileInterpolator.getInterpolation(t);
         float stiffness = (float) Math.sqrt(mStiffness / 200f);
         float damping = mDamping / 50f;
-        float velocity = mVelocityScale / 100f;
+        float profileVelocityScale = "flow_velocity".equals(mMotionProfile)
+                ? 1.2f : "balanced".equals(mMotionProfile) ? 0.85f : 1f;
+        float velocity = mVelocityScale / 100f * profileVelocityScale;
         float springEnvelope = (float) Math.exp(-damping * 5f * t);
         float springOffset = (float) Math.sin(stiffness * 6f * t)
                 * springEnvelope * velocity * 0.10f;
