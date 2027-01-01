@@ -77,7 +77,10 @@ public final class AnimationStyleConfig {
 
     /** Returns a bounded damping ratio; the UI range maps to 0.5..1.5. */
     public static float getSpringDampingRatio(Context context) {
-        return clamp(LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context), 25, 75) / 50f;
+        int damping = clamp(LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context), 25, 100);
+        return damping <= 50
+                ? 0.5f + (damping - 25) / 50f
+                : 1f + (damping - 50) / 100f;
     }
 
     public static float getVelocityScale(Context context) {
