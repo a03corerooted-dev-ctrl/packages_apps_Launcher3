@@ -101,14 +101,18 @@ class SourceResolver:
     @staticmethod
     def norm(path: str) -> str: return path.replace("\\", "/").strip("./")
     def projects_for_path(self, path: str):
-        path, matches = self.norm(path), []
+        path, ancestors, descendants = self.norm(path), [], []
         for project in self.projects:
             base = self.norm(project.get("path", ""))
-            # A graph file/module path maps to its containing checkout. Bootstrap
-            # directory prefixes may intentionally cover several deeper projects.
-            if not base or path == base or path.startswith(base + "/") or base.startswith(path + "/"):
-                matches.append(project)
-        return matches
+            # Prefer the deepest containing checkout when manifests contain nested projects.
+            if not base or path == base or path.startswith(base + "/"):
+                ancestors.append((len(base), project))
+            elif base.startswith(path + "/"):
+                # Bootstrap prefixes may intentionally select multiple deeper projects.
+                descendants.append(project)
+        if ancestors:
+            return [max(ancestors, key=lambda item: item[0])[1]]
+        return descendants
     def resolve(self, graph: dict[str, Any], output: Path, launcher_project: dict[str, str] | None = None) -> dict[str, Any]:
         unresolved = graph.get("unresolved_dependencies", [])
         if unresolved: raise BuildError("unresolved module references; refusing incomplete manifest: " + ", ".join(unresolved[:25]))
