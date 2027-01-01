@@ -6099,7 +6099,16 @@ public abstract class RecentsView<
     /** Claims remote task-surface transform ownership for a transition controller. */
     public TransitionCoordinator.Lease claimTransitionLease(TransitionCoordinator.Owner owner) {
         if (owner == TransitionCoordinator.Owner.GESTURE && mPendingAnimation != null) {
-            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            PendingAnimation pendingAnimation = mPendingAnimation;
+            TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
+            pendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            if (mPendingAnimation == pendingAnimation) {
+                mPendingAnimation = null;
+            }
+            if (mPendingAnimationLease == pendingLease) {
+                mPendingAnimationLease = null;
+            }
+            mTransitionCoordinator.release(pendingLease);
         }
         return mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM, owner);
