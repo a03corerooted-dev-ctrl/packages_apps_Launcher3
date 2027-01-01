@@ -24,6 +24,7 @@ import android.app.ActivityOptions
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PointF
@@ -52,6 +53,7 @@ import androidx.core.view.updateLayoutParams
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.traceSection
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.Flags.enableDesktopExplodedView
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
 import com.android.launcher3.Flags.enableRefactorTaskContentView
@@ -618,12 +620,7 @@ constructor(
      * corresponding [TransformingTouchDelegate].
      */
     open fun getTaskIcons(): Sequence<Pair<TaskViewIcon, TransformingTouchDelegate>> =
-        taskContainers.asSequence().map() {
-            val iconScale = AnimationStyleConfig.getIconScale(context)
-            it.iconView.asView().scaleX = iconScale
-            it.iconView.asView().scaleY = iconScale
-            it.iconView to it.iconTouchDelegate
-        }
+        taskContainers.asSequence().map() { it.iconView to it.iconTouchDelegate }
 
     /**
      * Returns an animator of [settledProgressDismiss] that transition in with a built-in
@@ -959,9 +956,19 @@ constructor(
         }
     }
 
+    private val animationPreferenceListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "pref_transition_icon_scale") {
+                updateTaskIconScale()
+            }
+        }
+
     override fun onAttachedToWindow() =
         traceSection("TaskView.onAttachedToWindow") {
             super.onAttachedToWindow()
+            LauncherPrefs.getPrefs(context).registerOnSharedPreferenceChangeListener(
+                animationPreferenceListener)
+            updateTaskIconScale()
             if (enableRefactorTaskThumbnail()) {
                 // TaskView binds the ViewModel during onBind, and unbinds it in onRecycle. So it
                 // should start listening here.
@@ -1118,9 +1125,19 @@ constructor(
 
     override fun onDetachedFromWindow() =
         traceSection("TaskView.onDetachedFromWindow") {
+            LauncherPrefs.getPrefs(context).unregisterOnSharedPreferenceChangeListener(
+                animationPreferenceListener)
             super.onDetachedFromWindow()
             cancelJobs()
         }
+
+    private fun updateTaskIconScale() {
+        val iconScale = AnimationStyleConfig.getIconScale(context)
+        taskContainers.forEach { container ->
+            container.iconView.asView().scaleX = iconScale
+            container.iconView.asView().scaleY = iconScale
+        }
+    }
 
     open fun cancelJobs() {
         if (enableRefactorTaskThumbnail()) {
