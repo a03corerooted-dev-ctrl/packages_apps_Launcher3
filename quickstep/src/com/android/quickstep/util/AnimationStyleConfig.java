@@ -39,6 +39,42 @@ public final class AnimationStyleConfig {
     }
 
 
+    public static float getSpringStiffness(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_SPRING_STIFFNESS.get(context), 100, 400);
+    }
+
+    public static float getSpringDampingRatio(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context), 25, 100) / 50f;
+    }
+
+    public static float getVelocityScale(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_VELOCITY_SCALE.get(context), 0, 200) / 100f;
+    }
+
+    public static float getOffsetX(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_OFFSET_X.get(context), -80, 80)
+                * context.getResources().getDisplayMetrics().density;
+    }
+
+    public static float getOffsetY(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_OFFSET_Y.get(context), -80, 80)
+                * context.getResources().getDisplayMetrics().density;
+    }
+
+    /** Maps the Z-depth control to a bounded perspective scale for 2D task surfaces. */
+    public static float getDepthScale(Context context) {
+        int depth = clamp(LauncherPrefs.TRANSITION_DEPTH.get(context), 0, 100);
+        return 1f + (depth - 50) / 50f * 0.08f;
+    }
+
+    public static float getIconScale(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_ICON_SCALE.get(context), 70, 130) / 100f;
+    }
+
+    public static float getTaskScale(Context context) {
+        return clamp(LauncherPrefs.TRANSITION_TASK_SCALE.get(context), 85, 115) / 100f;
+    }
+
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
     }
