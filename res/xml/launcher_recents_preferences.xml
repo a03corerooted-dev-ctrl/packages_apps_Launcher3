@@ -20,46 +20,6 @@
     xmlns:settings="http://schemas.android.com/apk/res/com.android.launcher3">
 
     <PreferenceCategory
-        android:key="transition_tuning_category"
-        android:title="@string/transition_tuning_category_title">
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_transition_duration_scale"
-            android:title="@string/transition_duration_scale_title"
-            android:summary="@string/transition_duration_scale_summary"
-            android:defaultValue="100"
-            android:min="70"
-            android:max="140"
-            settings:units="%" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_transition_gesture_sensitivity"
-            android:title="@string/transition_gesture_sensitivity_title"
-            android:summary="@string/transition_gesture_sensitivity_summary"
-            android:defaultValue="100"
-            android:min="70"
-            android:max="130"
-            settings:units="%" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_transition_spring_stiffness"
-            android:title="@string/transition_spring_stiffness_title"
-            android:summary="@string/transition_spring_stiffness_summary"
-            android:defaultValue="200"
-            android:min="100"
-            android:max="400" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_transition_spring_damping"
-            android:title="@string/transition_spring_damping_title"
-            android:summary="@string/transition_spring_damping_summary"
-            android:defaultValue="50"
-            android:min="25"
-            android:max="100"
-            settings:units="%" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
         android:key="recents_category_general"
         android:title="@string/general_category_title">
 
