@@ -23,7 +23,7 @@ The current default lunch target is `aosp_arm64-trunk_staging-eng`. Override it 
 From the root of the Launcher3 checkout:
 
 ```bash
-tools/launcher3quickstep-build/build.sh
+bash tools/launcher3quickstep-build/build.sh
 ```
 
 Optional settings:
