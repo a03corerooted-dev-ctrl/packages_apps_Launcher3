@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: launcher3quickstep-apk-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -122,7 +122,7 @@ jobs:
           cd "$ANDROID_TOP"
           source build/envsetup.sh
           lunch aosp_arm64-trunk_staging-eng
-          m -j2 Launcher3QuickStep
+          m -j"${BUILD_JOBS}" Launcher3QuickStep
           echo "=== BUILD OUTPUT ==="
           find "$PRODUCT_OUT" -type f -name Launcher3QuickStep.apk -print
           df -h /
