@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "launcher3quickstep-android16",
+  "target": "Launcher3QuickStep",
+  "expected_package": "com.android.launcher3",
+  "android_release": "16",
+  "build_target": "Launcher3QuickStep",
+  "preserve_soong_dependency_semantics": true,
+  "dependency_indexes": [
+    "out/target/product/<product>/module-info.json",
+    "out/soong/module_bp_java_deps.json",
+    "out/soong/module_bp_cc_deps.json"
+  ],
+  "cache": {
+    "reuse_out_dir": true,
+    "remote_cache": false
+  }
+}
