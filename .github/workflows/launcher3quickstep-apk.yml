@@ -24,7 +24,6 @@ jobs:
     env:
       ANDROID_TOP: ${{ github.workspace }}/../lunaris-android
       LUNCH_TARGET: aosp_arm64-trunk_staging-eng
-      FORK_BRANCH: 16.2-transition-coordination
 
     steps:
       - name: Free unused runner image space
@@ -41,11 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
-            git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
-            libelf-dev liblz4-tool libncurses-dev libssl-dev libxml2-utils lzop \
-            pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev
+          sudo apt-get install -y --no-install-recommends bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses-dev libssl-dev libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev
           mkdir -p "$HOME/bin"
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
           chmod 0755 "$HOME/bin/repo"
@@ -62,13 +57,14 @@ jobs:
           cd "$ANDROID_TOP"
           repo init -u https://github.com/Lunaris-AOSP/android -b 16.2 --git-lfs --depth=1
           mkdir -p .repo/local_manifests
-          printf '%s\\n' \\
-            '<?xml version="1.0" encoding="UTF-8"?>' \\
-            '<manifest>' \\
-            '  <remote name="quickstep-fork" fetch="https://github.com/a03corerooted-dev-ctrl" />' \\
-            '  <remove-project path="packages/apps/Launcher3" optional="true" />' \\
-            '  <project name="packages_apps_Launcher3" path="packages/apps/Launcher3" remote="quickstep-fork" revision="refs/heads/16.2-transition-coordination" />' \\
-            '</manifest>' > .repo/local_manifests/launcher3-fork.xml
+          {
+            echo '<?xml version="1.0" encoding="UTF-8"?>'
+            echo '<manifest>'
+            echo '  <remote name="quickstep-fork" fetch="https://github.com/a03corerooted-dev-ctrl" />'
+            echo '  <remove-project path="packages/apps/Launcher3" optional="true" />'
+            echo '  <project name="packages_apps_Launcher3" path="packages/apps/Launcher3" remote="quickstep-fork" revision="refs/heads/16.2-transition-coordination" />'
+            echo '</manifest>'
+          } > .repo/local_manifests/launcher3-fork.xml
           repo manifest -o "$RUNNER_TEMP/launcher3quickstep-manifest.xml"
           grep -F 'path="packages/apps/Launcher3"' "$RUNNER_TEMP/launcher3quickstep-manifest.xml"
 
@@ -91,7 +87,7 @@ jobs:
           set -euo pipefail
           cd "$ANDROID_TOP"
           source build/envsetup.sh
-          lunch "$LUNCH_TARGET"
+          lunch aosp_arm64-trunk_staging-eng
           PRODUCT_OUT="$(get_build_var PRODUCT_OUT)"
           echo "PRODUCT_OUT=$PRODUCT_OUT" >> "$GITHUB_ENV"
           echo "=== BUILD CONFIGURATION ==="
@@ -106,7 +102,7 @@ jobs:
           set -euo pipefail
           cd "$ANDROID_TOP"
           source build/envsetup.sh
-          lunch "$LUNCH_TARGET"
+          lunch aosp_arm64-trunk_staging-eng
           m -j2 Launcher3QuickStep
           echo "=== BUILD OUTPUT ==="
           find "$PRODUCT_OUT" -type f -name Launcher3QuickStep.apk -print
@@ -119,8 +115,8 @@ jobs:
           cd "$ANDROID_TOP"
           mapfile -t apks < <(find "$PRODUCT_OUT" -type f -name Launcher3QuickStep.apk -print | sort)
           if (( ${#apks[@]} != 1 )); then
-            printf 'Expected exactly one Launcher3QuickStep.apk; found %s\\n' "${#apks[@]}" >&2
-            printf '%s\\n' "${apks[@]}" >&2
+            echo "Expected exactly one Launcher3QuickStep.apk; found ${#apks[@]}" >&2
+            printf '%s\n' "${apks[@]}" >&2
             exit 1
           fi
 
@@ -129,10 +125,11 @@ jobs:
           cp "${apks[0]}" "$apk"
           unzip -t "$apk"
           unzip -Z1 "$apk" | grep -Fxq AndroidManifest.xml
-          unzip -Z1 "$apk" | grep -Eq '^classes([0-9]+)?\\.dex$'
+          unzip -Z1 "$apk" | grep -Eq '^classes([0-9]+)?[.]dex$'
 
           sha256sum "$apk" | tee "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/SHA256SUMS"
-          printf 'artifact=Launcher3QuickStep.apk\\nsize_bytes=%s\\n' "$(stat -c '%s' "$apk")" > "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
+          echo "artifact=Launcher3QuickStep.apk" > "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
+          echo "size_bytes=$(stat -c '%s' "$apk")" >> "$GITHUB_WORKSPACE/artifacts/Launcher3QuickStep/build-info.txt"
 
           AAPT2="$(find out/host/linux-x86/bin prebuilts -type f -name aapt2 -perm -u+x -print -quit 2>/dev/null || true)"
           if [[ -n "$AAPT2" ]]; then
