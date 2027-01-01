@@ -7,7 +7,10 @@ name: Build Launcher3QuickStep APK
       - 16.2-transition-coordination
     paths:
       - .github/workflows/launcher3quickstep-apk.yml
-      - tools/launcher3quickstep-build/**
+      - tools/launcher3quickstep-build/prepare_sparse_manifest.py
+      - tools/launcher3quickstep-build/build.sh
+      - tools/launcher3quickstep-build/quickstep_build.py
+      - tools/launcher3quickstep-build/target-profile.json
 
 permissions:
   contents: read
