@@ -4654,6 +4654,9 @@ public abstract class RecentsView<
             addDismissedTaskAnimations(taskView, duration, anim);
         }
 
+        if (mPendingAnimation != null) {
+            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+        }
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
@@ -6138,6 +6141,9 @@ public abstract class RecentsView<
         }).animateToValue(0f, 1f));
         anim.setInterpolator(interpolator);
 
+        if (mPendingAnimation != null) {
+            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+        }
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_LAUNCH);
@@ -6175,8 +6181,12 @@ public abstract class RecentsView<
                     finishRecentsAnimation(false /* toHome */, null);
                     onTaskLaunchAnimationEnd(true /* success */);
                 } else {
-                    finishRecentsAnimation(true /* toHome */,
-                            () -> taskView.launchWithoutAnimation(this::onTaskLaunchAnimationEnd));
+                    finishRecentsAnimation(true /* toHome */, () -> {
+                        if (mTransitionCoordinator.isCurrent(transitionLease)) {
+                            taskView.launchWithoutAnimation(
+                                    () -> onTaskLaunchAnimationEnd(true /* success */));
+                        }
+                    });
                 }
                 mContainer.getStatsLogManager().logger().withItemInfo(taskView.getItemInfo())
                         .log(LAUNCHER_TASK_LAUNCH_SWIPE_DOWN);
