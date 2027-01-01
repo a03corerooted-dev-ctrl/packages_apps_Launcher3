@@ -1066,6 +1066,7 @@ constructor(
                     )
                 )
             }
+            updateTaskAppearanceScale()
         }
 
     private fun setTaskDismissButtonState(state: TaskDismissButtonState) {
@@ -1508,6 +1509,7 @@ constructor(
     }
 
     protected fun setIcon(iconView: TaskViewIcon, icon: Drawable?) {
+        updateTaskAppearanceScale()
         with(iconView) {
             val iconScale = AnimationStyleConfig.getIconScale(context)
             asView().scaleX = iconScale
