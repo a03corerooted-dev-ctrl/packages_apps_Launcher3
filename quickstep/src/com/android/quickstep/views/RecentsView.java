@@ -3918,10 +3918,6 @@ public abstract class RecentsView<
             boolean animateTaskView, boolean shouldRemoveTask, long duration,
             boolean dismissingForSplitSelection,
             @Nullable RecentsDismissUtils.GridEndData gridEndData) {
-        if (mPendingAnimation != null) {
-            mPendingAnimation.cancel();
-        }
-
         int count = getPageCount();
         if (count == 0) {
             return;
@@ -3929,6 +3925,7 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
+        cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
 
         boolean showAsGrid = showAsGrid();
@@ -4654,12 +4651,10 @@ public abstract class RecentsView<
             addDismissedTaskAnimations(taskView, duration, anim);
         }
 
-        if (mPendingAnimation != null) {
-            mPendingAnimation.cancel();
-        }
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
+        cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
         mPendingAnimation = anim;
         mPendingAnimation.addEndListener(isSuccess -> {
@@ -6096,31 +6091,34 @@ public abstract class RecentsView<
         mTransitionCoordinator.release(lease);
     }
 
+    /** Cancels the previous pending animation after a replacement owner has been installed. */
+    private void cancelPendingAnimation() {
+        PendingAnimation pendingAnimation = mPendingAnimation;
+        TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
+        mPendingAnimation = null;
+        mPendingAnimationLease = null;
+        // A replacement lease is already active, so end callbacks from the old animation are stale.
+        mTransitionCoordinator.release(pendingLease);
+        if (pendingAnimation != null) {
+            pendingAnimation.cancel();
+        }
+    }
+
     /** Claims remote task-surface transform ownership for a transition controller. */
     public TransitionCoordinator.Lease claimTransitionLease(TransitionCoordinator.Owner owner) {
-        if (owner == TransitionCoordinator.Owner.GESTURE && mPendingAnimation != null) {
-            PendingAnimation pendingAnimation = mPendingAnimation;
-            TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
-            pendingAnimation.cancel();
-            if (mPendingAnimation == pendingAnimation) {
-                mPendingAnimation = null;
-            }
-            if (mPendingAnimationLease == pendingLease) {
-                mPendingAnimationLease = null;
-            }
-            mTransitionCoordinator.release(pendingLease);
-        }
         TransitionCoordinator.Channel channel =
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM;
         TransitionCoordinator.Lease current = mTransitionCoordinator.getCurrentLease(channel);
-        if (current != null) {
-            TransitionCoordinator.Lease transferred =
-                    mTransitionCoordinator.transfer(current, owner, null);
-            if (transferred != null) {
-                return transferred;
-            }
+        TransitionCoordinator.Lease next = current == null
+                ? mTransitionCoordinator.claim(channel, owner)
+                : mTransitionCoordinator.transfer(current, owner, null);
+        if (next == null) {
+            next = mTransitionCoordinator.claim(channel, owner);
         }
-        return mTransitionCoordinator.claim(channel, owner);
+        if (owner == TransitionCoordinator.Owner.GESTURE && mPendingAnimation != null) {
+            cancelPendingAnimation();
+        }
+        return next;
     }
 
     /** Publishes the latest gesture snapshot for a subsequent transition owner. */
@@ -6139,14 +6137,7 @@ public abstract class RecentsView<
 
     /** Cancels and clears the existing PendingAnimation. */
     public void clearPendingAnimation() {
-        PendingAnimation pendingAnimation = mPendingAnimation;
-        TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
-        mPendingAnimation = null;
-        mPendingAnimationLease = null;
-        mTransitionCoordinator.release(pendingLease);
-        if (pendingAnimation != null) {
-            pendingAnimation.cancel();
-        }
+        cancelPendingAnimation();
     }
 
     public PendingAnimation createTaskLaunchAnimation(
@@ -6191,12 +6182,10 @@ public abstract class RecentsView<
         }).animateToValue(0f, 1f));
         anim.setInterpolator(interpolator);
 
-        if (mPendingAnimation != null) {
-            mPendingAnimation.cancel();
-        }
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_LAUNCH);
+        cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
         mPendingAnimation = new PendingAnimation(duration);
         mPendingAnimation.add(anim);
