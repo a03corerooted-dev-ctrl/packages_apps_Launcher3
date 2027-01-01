@@ -68,6 +68,7 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
 
     private final AnimatorSet mAnim;
     private final Holder[] mChildAnimations;
+    private boolean mIsCancelled;
 
     protected float mCurrentFraction;
     private Runnable mEndAction;
