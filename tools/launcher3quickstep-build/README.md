@@ -6,7 +6,7 @@ This toolchain specializes the Android 16 build workflow around the single Soong
 
 1. **Custom Soong graph exporter:** an opt-in Soong singleton is installed into `build/soong/android`. It walks the resolved `Launcher3QuickStep` module variants and their direct dependencies, then exports the exact transitive graph.
 2. **Target profile:** `target-profile.json` pins the Android 16 target and expected package.
-3. **SourceResolver:** maps every module directory in the Soong graph to projects in a flattened `repo manifest -o` and emits a candidate reduced manifest. Uncovered paths fail closed.
+3. **SourceResolver:** maps every module directory in the Soong graph to projects in a flattened `repo manifest -o`, replaces the Launcher3 project with this fork and its working branch, and emits a candidate reduced manifest. Uncovered paths fail closed.
 4. **BuildEnvironment / executor:** configures the selected lunch target and requests only `m Launcher3QuickStep`; it never asks for a ROM image.
 5. **BuildCache / ArtifactValidator:** fingerprints selected inputs, retains native Soong/Ninja incremental `OUT_DIR`, and checks APK structure, package metadata (when `aapt2` exists), and signature (when `apksigner` exists).
 
