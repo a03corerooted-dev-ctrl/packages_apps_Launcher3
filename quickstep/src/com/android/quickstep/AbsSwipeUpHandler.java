@@ -239,6 +239,7 @@ public abstract class AbsSwipeUpHandler<
     private boolean mRecentsViewScrollLinked = false;
     @Nullable private TransitionCoordinator.Lease mTransitionLease;
     private float mLastTransitionProgress;
+    private float mLastTransitionVelocity;
     private long mLastTransitionUpdateTimeNs;
     // The previous task view type before the user quick switches between tasks
     private TaskViewType mPreviousTaskViewType;
@@ -806,10 +807,12 @@ public abstract class AbsSwipeUpHandler<
             if (mContinuingLastGesture && mTransitionLease.state != null) {
                 // Restore the last committed progress before the new handler starts writing.
                 mCurrentShift.value = mTransitionLease.state.progress;
+                mLastTransitionVelocity = mTransitionLease.state.velocityY;
                 if (mTransitionDragLength > 0) {
                     mCurrentDisplacement = mCurrentShift.value * mTransitionDragLength;
                 }
             } else {
+                mLastTransitionVelocity = 0f;
                 mRecentsView.updateTransitionState(mTransitionLease,
                         new TransitionCoordinator.TransitionState(
                                 mCurrentShift.value, 0f, 0f, null, null));
@@ -1101,15 +1104,22 @@ public abstract class AbsSwipeUpHandler<
         long now = System.nanoTime();
         float progress = Utilities.boundToRange(mCurrentShift.value, 0f, 1f);
         long elapsedNs = now - mLastTransitionUpdateTimeNs;
-        float velocityY = elapsedNs > 0
+        float measuredVelocity = elapsedNs > 0
                 ? (progress - mLastTransitionProgress) * 1_000_000_000f / elapsedNs
                 : 0f;
         if (gestureVelocityPxPerMs != null && mTransitionDragLength > 0) {
             float primaryVelocity = getOrientationHandler().getPrimaryValue(
                     gestureVelocityPxPerMs.x, gestureVelocityPxPerMs.y);
-            velocityY = -primaryVelocity * 1000f / mTransitionDragLength;
+            measuredVelocity = -primaryVelocity * 1000f / mTransitionDragLength;
         }
+        // Carry the previous handler's release velocity into the first frames of a continued
+        // gesture, then converge quickly to the new handler's measured pointer velocity.
+        float velocityBlend = gestureVelocityPxPerMs != null || elapsedNs <= 0
+                ? 1f : Math.min(1f, elapsedNs / 80_000_000f);
+        float velocityY = mLastTransitionVelocity
+                + (measuredVelocity - mLastTransitionVelocity) * velocityBlend;
         velocityY = Utilities.boundToRange(velocityY, -8f, 8f);
+        mLastTransitionVelocity = velocityY;
         GestureEndTarget endTarget = mGestureState.getEndTarget();
         String toState = endTarget == null ? null : endTarget.name();
         mRecentsView.updateTransitionState(mTransitionLease,
