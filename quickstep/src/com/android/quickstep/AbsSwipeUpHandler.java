@@ -1057,6 +1057,9 @@ public abstract class AbsSwipeUpHandler<
     @UiThread
     @Override
     public void onCurrentShiftUpdated() {
+        if (!ownsTransitionSurface()) {
+            return;
+        }
         updateSysUiFlags(mCurrentShift.value);
         applyScrollAndTransform();
 
@@ -3425,9 +3428,13 @@ public abstract class AbsSwipeUpHandler<
     /**
      * Applies the transform on the recents animation
      */
+    private boolean ownsTransitionSurface() {
+        return mTransitionLease == null || mRecentsView == null
+                || mRecentsView.isTransitionLeaseCurrent(mTransitionLease);
+    }
+
     protected void applyScrollAndTransform() {
-        if (mTransitionLease != null && mRecentsView != null
-                && !mRecentsView.isTransitionLeaseCurrent(mTransitionLease)) {
+        if (!ownsTransitionSurface()) {
             return;
         }
         // No need to apply any transform if there is ongoing swipe-to-home animator
