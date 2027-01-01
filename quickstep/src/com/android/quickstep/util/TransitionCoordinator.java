@@ -75,11 +75,14 @@ public final class TransitionCoordinator {
         public final Channel channel;
         public final Owner owner;
         private final long mGeneration;
+        @Nullable public final TransitionState state;
 
-        private Lease(Channel channel, Owner owner, long generation) {
+        private Lease(Channel channel, Owner owner, long generation,
+                @Nullable TransitionState state) {
             this.channel = channel;
             this.owner = owner;
             mGeneration = generation;
+            this.state = state;
         }
     }
 
@@ -102,9 +105,14 @@ public final class TransitionCoordinator {
      */
     @NonNull
     public synchronized Lease claim(@NonNull Channel channel, @NonNull Owner owner) {
-        ChannelState state = mChannels.get(channel);
-        Lease lease = new Lease(channel, owner, ++state.generation);
-        state.lease = lease;
+        return claim(channel, owner, null);
+    }
+
+    private Lease claim(@NonNull Channel channel, @NonNull Owner owner,
+            @Nullable TransitionState transitionState) {
+        ChannelState channelState = mChannels.get(channel);
+        Lease lease = new Lease(channel, owner, ++channelState.generation, transitionState);
+        channelState.lease = lease;
         return lease;
     }
 
@@ -118,7 +126,7 @@ public final class TransitionCoordinator {
         if (!isCurrent(current)) {
             return null;
         }
-        return claim(current.channel, nextOwner);
+        return claim(current.channel, nextOwner, state);
     }
 
     public synchronized boolean isCurrent(@Nullable Lease lease) {
