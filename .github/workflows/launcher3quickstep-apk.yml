@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$ANDROID_TOP"
-          repo sync -c -j2 --fail-fast --force-sync --no-clone-bundle --no-tags --depth=1
+          repo sync -c -j2 --fail-fast --force-sync --no-clone-bundle --no-tags
           test -f build/envsetup.sh
           test -f packages/apps/Launcher3/Android.bp
           echo "=== SOURCE TREE SIZE ==="
