@@ -1041,7 +1041,9 @@ public abstract class AbsSwipeUpHandler<
         if (mHasSplitScreenGestureStarted) {
             return;
         }
-        super.updateDisplacement(displacement);
+        float sensitivity = mContainer == null ? 1f
+                : AnimationStyleConfig.getGestureSensitivity(mContainer);
+        super.updateDisplacement(displacement * sensitivity);
     }
 
     @UiThread
