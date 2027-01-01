@@ -311,6 +311,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val APP_ANIMATION_SPEED = backedUpItem("pref_app_animation_speed", "normal")
         @JvmField val TRANSITION_DURATION_SCALE = backedUpItem("pref_transition_duration_scale", 100)
         @JvmField val TRANSITION_GESTURE_SENSITIVITY = backedUpItem("pref_transition_gesture_sensitivity", 100)
+        @JvmField val TRANSITION_SPRING_STIFFNESS = backedUpItem("pref_transition_spring_stiffness", 200)
+        @JvmField val TRANSITION_SPRING_DAMPING = backedUpItem("pref_transition_spring_damping", 50)
         @JvmField val WORKSPACE_PAGE_TRANSITION = backedUpItem("pref_workspace_page_transition", "card")
         const val WORKSPACE_UNLOCK_STYLE_COLOROS = "coloros"
         const val WORKSPACE_UNLOCK_STYLE_IOS = "ios"
