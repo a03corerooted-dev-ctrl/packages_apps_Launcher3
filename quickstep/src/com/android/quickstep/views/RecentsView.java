@@ -6143,7 +6143,7 @@ public abstract class RecentsView<
         }
     }
 
-    /** Claims remote task-surface transform ownership for a transition controller. */
+    /** Claims task-surface and task-view transform ownership for a transition controller. */
     public TransitionCoordinator.Lease claimTransitionLease(TransitionCoordinator.Owner owner) {
         TransitionCoordinator.Channel channel =
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM;
