@@ -72,7 +72,6 @@ jobs:
             echo '<manifest>'
             echo '  <remote name="quickstep-fork" fetch="https://github.com/a03corerooted-dev-ctrl" />'
             echo '  <remove-project path="packages/apps/Launcher3" optional="true" />'
-            echo '  <project name="device/generic/arm64" path="device/generic/arm64" remote="aosp" revision="refs/tags/android-16.0.0_r4" groups="default" />'
             echo '  <project name="packages_apps_Launcher3" path="packages/apps/Launcher3" remote="quickstep-fork" revision="refs/heads/16.2-transition-coordination" />'
             echo '</manifest>'
           } > .repo/local_manifests/launcher3-fork.xml
