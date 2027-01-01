@@ -3919,7 +3919,7 @@ public abstract class RecentsView<
             boolean dismissingForSplitSelection,
             @Nullable RecentsDismissUtils.GridEndData gridEndData) {
         if (mPendingAnimation != null) {
-            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            mPendingAnimation.cancel();
         }
 
         int count = getPageCount();
@@ -4655,7 +4655,7 @@ public abstract class RecentsView<
         }
 
         if (mPendingAnimation != null) {
-            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            mPendingAnimation.cancel();
         }
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
@@ -6101,7 +6101,7 @@ public abstract class RecentsView<
         if (owner == TransitionCoordinator.Owner.GESTURE && mPendingAnimation != null) {
             PendingAnimation pendingAnimation = mPendingAnimation;
             TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
-            pendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            pendingAnimation.cancel();
             if (mPendingAnimation == pendingAnimation) {
                 mPendingAnimation = null;
             }
@@ -6145,7 +6145,7 @@ public abstract class RecentsView<
         mPendingAnimationLease = null;
         mTransitionCoordinator.release(pendingLease);
         if (pendingAnimation != null) {
-            pendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            pendingAnimation.cancel();
         }
     }
 
@@ -6192,7 +6192,7 @@ public abstract class RecentsView<
         anim.setInterpolator(interpolator);
 
         if (mPendingAnimation != null) {
-            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+            mPendingAnimation.cancel();
         }
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
