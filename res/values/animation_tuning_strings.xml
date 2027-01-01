@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="animation_tuning_title">Animation tuning</string>
+    <string name="animation_tuning_summary">Customize gesture motion, transitions, task geometry and icon scale</string>
+    <string name="animation_preview_category_title">Live preview</string>
+    <string name="animation_preview_title">Motion preview</string>
+    <string name="animation_preview_summary">A live model of the configured task transition</string>
+    <string name="animation_motion_category_title">Motion response</string>
+    <string name="animation_motion_profile_title">Motion profile</string>
+    <string name="animation_motion_profile_summary">Choose the overall response curve and velocity character</string>
+    <string name="animation_velocity_scale_title">Velocity response</string>
+    <string name="animation_velocity_scale_summary">Scale the release velocity passed to spring animations</string>
+    <string name="animation_geometry_category_title">Motion coordinates</string>
+    <string name="animation_offset_x_title">Horizontal offset (X)</string>
+    <string name="animation_offset_x_summary">Overview endpoint horizontal displacement</string>
+    <string name="animation_offset_y_title">Vertical offset (Y)</string>
+    <string name="animation_offset_y_summary">Overview endpoint vertical displacement</string>
+    <string name="animation_depth_title">Depth (Z)</string>
+    <string name="animation_depth_summary">Adjust the perceived depth and scale of task surfaces</string>
+    <string name="animation_appearance_category_title">Icon and task appearance</string>
+    <string name="animation_icon_scale_title">Task icon size</string>
+    <string name="animation_icon_scale_summary">Scale application icons shown on recent tasks</string>
+    <string name="animation_task_scale_title">Task card scale</string>
+    <string name="animation_task_scale_summary">Adjust the overview task surface size</string>
+    <string-array name="animation_motion_profile_entries">
+        <item>Fluid Motion</item>
+        <item>Flow Velocity</item>
+        <item>Balanced</item>
+    </string-array>
+    <string-array name="animation_motion_profile_values">
+        <item>fluid</item>
+        <item>flow_velocity</item>
+        <item>balanced</item>
+    </string-array>
+</resources>
