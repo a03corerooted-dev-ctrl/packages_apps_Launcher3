@@ -60,7 +60,7 @@ public final class AnimationPreviewView extends View {
         mGestureSensitivity = clamp(gestureSensitivity, 70, 130);
         mVelocityScale = clamp(velocityScale, 0, 200);
         mStiffness = clamp(stiffness, 100, 400);
-        mDamping = clamp(damping, 25, 75);
+        mDamping = clamp(damping, 25, 100);
         mOffsetX = clamp(offsetX, -80, 80);
         mOffsetY = clamp(offsetY, -80, 80);
         mDepth = clamp(depth, 0, 100);
@@ -186,7 +186,9 @@ public final class AnimationPreviewView extends View {
         }
         float baseProgress = profileInterpolator.getInterpolation(t);
         float stiffness = (float) Math.sqrt(mStiffness / 200f);
-        float damping = mDamping / 50f;
+        float damping = mDamping <= 50
+                ? 0.5f + (mDamping - 25) / 50f
+                : 1f + (mDamping - 50) / 100f;
         float profileVelocityScale = "flow_velocity".equals(mMotionProfile)
                 ? 1.2f : "balanced".equals(mMotionProfile) ? 0.85f : 1f;
         float velocity = mVelocityScale / 100f * profileVelocityScale;
