@@ -1,0 +1,24 @@
+name: Launcher3QuickStep Toolchain Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 16.2-transition-coordination
+    paths:
+      - "tools/launcher3quickstep-build/**"
+      - ".github/workflows/launcher3quickstep-toolchain-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python3 -m py_compile tools/launcher3quickstep-build/quickstep_build.py
+      - name: Run dependency and artifact tests
+        run: python3 -m unittest discover -s tools/launcher3quickstep-build/tests -v
