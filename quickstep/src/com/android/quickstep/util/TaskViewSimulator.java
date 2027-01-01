@@ -520,6 +520,20 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
                 recentsViewSecondaryTranslation.value);
         mOrientationState.getOrientationHandler().setPrimary(mMatrix, MATRIX_POST_TRANSLATE,
                 recentsViewPrimaryTranslation.value);
+
+        // User tuning is applied only toward the overview endpoint. The app endpoint remains
+        // geometrically unchanged, preventing a configured offset from leaking into the app.
+        float overviewProgress = 1f - fullScreenProgress;
+        if (overviewProgress > 0f) {
+            float offsetX = AnimationStyleConfig.getOffsetX(mContext) * overviewProgress;
+            float offsetY = AnimationStyleConfig.getOffsetY(mContext) * overviewProgress;
+            mMatrix.postTranslate(offsetX, offsetY);
+            float depthScale = AnimationStyleConfig.getDepthScale(mContext);
+            float taskScale = AnimationStyleConfig.getTaskScale(mContext);
+            float scale = 1f + ((depthScale * taskScale) - 1f) * overviewProgress;
+            mMatrix.postScale(scale, scale, mTaskRect.exactCenterX(),
+                    mTaskRect.exactCenterY());
+        }
         applyWindowToHomeRotation(mMatrix);
 
         if (!mIsDesktopTask) {
