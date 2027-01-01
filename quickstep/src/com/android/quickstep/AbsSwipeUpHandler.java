@@ -1329,6 +1329,12 @@ public abstract class AbsSwipeUpHandler<
     @UiThread
     public void onGestureEnded(
             float endVelocityPxPerMs, PointF velocityPxPerMs, boolean horizontalTouchSlopPassed) {
+        float gestureSensitivity = mContainer == null ? 1f
+                : AnimationStyleConfig.getGestureSensitivity(mContainer);
+        velocityPxPerMs = new PointF(
+                velocityPxPerMs.x * gestureSensitivity,
+                velocityPxPerMs.y * gestureSensitivity);
+        endVelocityPxPerMs *= gestureSensitivity;
         updateTransitionState(velocityPxPerMs);
         float flingThreshold = mContext.getResources()
                 .getDimension(R.dimen.quickstep_fling_threshold_speed);
