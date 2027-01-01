@@ -2062,7 +2062,7 @@ public abstract class AbsSwipeUpHandler<
                 windowAnim[0].addAnimatorListener(new AnimationSuccessListener() {
                     @Override
                     public void onAnimationSuccess(Animator animator) {
-                        if (mRecentsAnimationController == null) {
+                        if (!ownsTransitionSurface() || mRecentsAnimationController == null) {
                             // If the recents animation is interrupted, we still end the running
                             // animation (not canceled) so this is still called. In that case,
                             // we can skip doing any future work here for the current gesture.
@@ -2412,6 +2412,9 @@ public abstract class AbsSwipeUpHandler<
 
             @Override
             public void onAnimationEnd(Animator animation) {
+                if (!ownsTransitionSurface()) {
+                    return;
+                }
                 super.onAnimationEnd(animation);
                 final View taskView = runningTaskView;
                 runningTaskView = null;
@@ -2428,6 +2431,9 @@ public abstract class AbsSwipeUpHandler<
 
             @Override
             public void onAnimationSuccess(Animator animator) {
+                if (!ownsTransitionSurface()) {
+                    return;
+                }
                 // Make sure recents is in its final state
                 maybeUpdateRecentsAttachedState(false);
                 mContainerInterface.onSwipeUpToHomeComplete();
@@ -2435,9 +2441,16 @@ public abstract class AbsSwipeUpHandler<
         };
     }
 
+    @Override
+    protected boolean canApplyWindowAnimation() {
+        return ownsTransitionSurface();
+    }
+
     private void setupWindowAnimationToHome(RectFSpringAnim[] anims) {
         anims[0].addOnUpdateListener((r, p) -> {
-            updateSysUiFlags(Math.max(p, mCurrentShift.value));
+            if (ownsTransitionSurface()) {
+                updateSysUiFlags(Math.max(p, mCurrentShift.value));
+            }
         });
         anims[0].addAnimatorListener(getWindowAnimationToHomeListener());
         if (mRecentsAnimationTargets != null) {
