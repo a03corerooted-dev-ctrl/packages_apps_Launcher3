@@ -38,7 +38,6 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.util.DynamicResource;
 import com.android.quickstep.RemoteAnimationTargets.ReleaseCheck;
-import com.android.quickstep.util.AnimationStyleConfig;
 import com.android.systemui.plugins.ResourceProvider;
 
 import java.lang.annotation.Retention;
