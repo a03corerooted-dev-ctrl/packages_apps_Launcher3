@@ -596,4 +596,9 @@
     <string name="increase_icon_size">Increase icon size</string>
     <string name="decrease_icon_size">Decrease icon size</string>
     <string name="reset_icon_size">Reset icon size</string>
+    <string name="transition_tuning_category_title">Animation tuning</string>
+    <string name="transition_duration_scale_title">Transition duration</string>
+    <string name="transition_duration_scale_summary">Adjust app and overview transition timing</string>
+    <string name="transition_gesture_sensitivity_title">Gesture progress sensitivity</string>
+    <string name="transition_gesture_sensitivity_summary">Adjust how quickly swipe distance advances the transition</string>
 </resources>
