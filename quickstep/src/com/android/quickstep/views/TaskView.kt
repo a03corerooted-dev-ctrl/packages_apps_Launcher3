@@ -2162,9 +2162,21 @@ constructor(
         updateFullscreenParams()
     }
 
+    private fun getAnimationOverviewProgress() =
+        1f - fullscreenProgress
+
+    private fun getAnimationTranslationX() =
+        if (taskContainers.size > 1) 0f
+        else AnimationStyleConfig.getOffsetX(context) * getAnimationOverviewProgress()
+
+    private fun getAnimationTranslationY() =
+        if (taskContainers.size > 1) 0f
+        else AnimationStyleConfig.getOffsetY(context) * getAnimationOverviewProgress()
+
     private fun applyTranslationX() {
         translationX =
-            dismissTranslationX +
+            getAnimationTranslationX() +
+                dismissTranslationX +
                 recentsTranslationX +
                 taskOffsetTranslationX +
                 taskResistanceTranslationX +
@@ -2175,7 +2187,8 @@ constructor(
 
     private fun applyTranslationY() {
         translationY =
-            dismissTranslationY +
+            getAnimationTranslationY() +
+                dismissTranslationY +
                 recentsTranslationY +
                 taskOffsetTranslationY +
                 taskResistanceTranslationY +
@@ -2197,6 +2210,8 @@ constructor(
         }
         taskContainers.forEach { it.overlay.setFullscreenProgress(fullscreenProgress) }
         updateSettledProgressFullscreen(fullscreenProgress)
+        applyTranslationX()
+        applyTranslationY()
         applyScale()
     }
 
