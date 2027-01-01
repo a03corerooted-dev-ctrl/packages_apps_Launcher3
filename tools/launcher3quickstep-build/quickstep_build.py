@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Target-scoped Launcher3QuickStep build orchestration for Android 16."""
+from __future__ import annotations
+import argparse, hashlib, json, os, platform, shutil, subprocess, sys, zipfile
+import xml.etree.ElementTree as ET
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOL_DIR = Path(__file__).resolve().parent
+PROFILE = TOOL_DIR / "target-profile.json"
+
+class BuildError(RuntimeError): pass
+
+def load_json(path: Path) -> dict[str, Any]:
+    try: data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc: raise BuildError(f"cannot read {path}: {exc}") from exc
+    if not isinstance(data, dict): raise BuildError(f"expected JSON object: {path}")
+    return data
+
+def save_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+def as_list(value: Any) -> list[str]:
+    if isinstance(value, str): return [value]
+    if isinstance(value, list): return [str(x) for x in value if isinstance(x, (str, int))]
+    return []
+
+class DependencyResolver:
+    """Merge module-info and Soong Java/CC dependency indexes before graph traversal."""
+    def __init__(self, paths: list[Path]):
+        self.modules: dict[str, dict[str, Any]] = {}
+        for path in paths:
+            if not path.is_file():
+                if path == paths[0]: raise BuildError(f"required module index missing: {path}")
+                continue
+            for name, raw in load_json(path).items():
+                if not isinstance(raw, dict): continue
+                dst = self.modules.setdefault(name, {})
+                for key, value in raw.items():
+                    if key in ("dependencies", "path", "srcs", "installed", "class"):
+                        dst[key] = sorted(set(as_list(dst.get(key)) + as_list(value)))
+                    else: dst[key] = value
+
+    def resolve(self, target: str) -> dict[str, Any]:
+        if target not in self.modules:
+            raise BuildError(f"{target} absent from module indexes; generate module-info and Soong dependency indexes first")
+        queue, visited, unresolved, edges = deque([target]), set(), set(), {}
+        while queue:
+            name = queue.popleft()
+            if name in visited: continue
+            visited.add(name)
+            item = self.modules.get(name)
+            if item is None: unresolved.add(name); continue
+            deps = sorted(set(as_list(item.get("dependencies"))))
+            edges[name] = deps
+            for dep in deps:
+                if dep not in self.modules: unresolved.add(dep)
+                elif dep not in visited: queue.append(dep)
+        modules, module_paths, source_paths = [], set(), set()
+        for name in sorted(visited):
+            item = self.modules.get(name, {})
+            paths, srcs = as_list(item.get("path")), as_list(item.get("srcs"))
+            module_paths.update(p.strip("/") for p in paths if p and p != ".")
+            source_paths.update(p.strip("/") for p in srcs if p and not p.startswith(":"))
+            modules.append({"name": name, "path": paths, "srcs": srcs,
+                            "dependencies": edges.get(name, []),
+                            "class": as_list(item.get("class")),
+                            "installed": as_list(item.get("installed"))})
+        return {"schema_version": 1, "target": target, "module_count": len(modules),
+                "modules": modules, "unresolved_dependencies": sorted(unresolved),
+                "module_paths": sorted(module_paths), "source_paths": sorted(source_paths)}
+
+class SourceResolver:
+    """Map graph paths to repo projects and emit a conservative flattened manifest."""
+    BOOTSTRAP = {"build/make", "build/soong", "build/bazel", "prebuilts/build-tools",
+                 "prebuilts/go", "prebuilts/jdk", "prebuilts/clang/host/linux-x86",
+                 "prebuilts/sdk", "prebuilts/tools", "prebuilts/python"}
+    def __init__(self, manifest: Path):
+        try: self.root = ET.parse(manifest).getroot()
+        except (OSError, ET.ParseError) as exc: raise BuildError(f"invalid manifest {manifest}: {exc}") from exc
+        self.projects = [p for p in self.root.findall("project") if p.get("path") is not None]
+        if not self.projects: raise BuildError("expected flattened repo manifest with <project path=...> entries")
+    @staticmethod
+    def norm(path: str) -> str: return path.replace("\\", "/").strip("./")
+    def project_for(self, path: str):
+        path, matches = self.norm(path), []
+        for project in self.projects:
+            base = self.norm(project.get("path", ""))
+            if not base or path == base or path.startswith(base + "/"): matches.append((len(base), project))
+        return max(matches, key=lambda x: x[0])[1] if matches else None
+    def resolve(self, graph: dict[str, Any], output: Path) -> dict[str, Any]:
+        unresolved = graph.get("unresolved_dependencies", [])
+        if unresolved: raise BuildError("unresolved module references; refusing incomplete manifest: " + ", ".join(unresolved[:25]))
+        paths = self.BOOTSTRAP | set(as_list(graph.get("module_paths"))) | set(as_list(graph.get("source_paths")))
+        selected, uncovered = {}, []
+        for path in sorted(paths):
+            project = self.project_for(path)
+            if project is None: uncovered.append(path)
+            else: selected[project.get("name", "")] = project
+        if uncovered: raise BuildError("manifest has no project for graph paths: " + ", ".join(uncovered[:25]))
+        out = ET.Element(self.root.tag, self.root.attrib)
+        for child in list(self.root):
+            if child.tag == "project":
+                if child.get("name") in selected: out.append(child)
+            elif child.tag in {"remote", "default", "notice", "manifest-server", "repo-hooks", "superproject", "contactinfo"}:
+                out.append(child)
+        ET.indent(out, space="  ")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        ET.ElementTree(out).write(output, encoding="utf-8", xml_declaration=True)
+        return {"schema_version": 1, "manifest": str(output), "project_count": len(selected),
+                "projects": sorted(selected),
+                "warning": "Candidate checkout set only. Validate Soong global scanning and generated/host dependencies before using it as a complete sync manifest."}
+
+class BuildEnvironment:
+    def __init__(self, top: Path, lunch: str):
+        self.top, self.lunch = top.resolve(), lunch
+        if not (self.top / "build/envsetup.sh").is_file(): raise BuildError(f"Android root missing: {self.top}")
+        if not (self.top / "build/soong/soong_ui.bash").is_file(): raise BuildError("Soong entry point missing")
+    def run(self, command: str, capture=False) -> str:
+        script = f"set -euo pipefail; source build/envsetup.sh >/dev/null; lunch {self.lunch} >/dev/null; {command}"
+        p = subprocess.run(["bash", "-c", script], cwd=self.top, text=True,
+                           stdout=subprocess.PIPE if capture else None,
+                           stderr=subprocess.PIPE if capture else None)
+        if p.returncode: raise BuildError(f"build command failed ({p.returncode}): {(p.stderr or p.stdout or '').strip()}")
+        return p.stdout.strip() if capture else ""
+
+class BuildCache:
+    """Track input identity and retain Soong's native incremental OUT_DIR."""
+    def __init__(self, top: Path): self.top = top
+    def key(self, profile: Path, manifest: Path | None) -> str:
+        h = hashlib.sha256(profile.read_bytes() + platform.platform().encode() + sys.version.encode())
+        if manifest and manifest.is_file(): h.update(manifest.read_bytes())
+        for rel in ("build/soong", "build/make", "packages/apps/Launcher3"):
+            p = self.top / rel
+            if p.exists():
+                r = subprocess.run(["git", "-C", str(p), "rev-parse", "HEAD"], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                h.update(rel.encode() + r.stdout.strip().encode())
+        return h.hexdigest()
+    def update(self, key: str) -> dict[str, str]:
+        state_path = self.top / "out/launcher3quickstep/cache-state.json"
+        old = load_json(state_path) if state_path.is_file() else {}
+        state = {"fingerprint": key, "cache_status": "input-match" if old.get("fingerprint") == key else "input-changed",
+                 "cache_note": "Incrementality is provided by preserved Soong/Ninja OUT_DIR; this is not a remote cache."}
+        save_json(state_path, state)
+        return state
+
+class ArtifactValidator:
+    def validate(self, apk: Path, destination: Path, expected_package: str | None):
+        if not apk.is_file() or apk.stat().st_size == 0: raise BuildError(f"APK missing/empty: {apk}")
+        with zipfile.ZipFile(apk) as z:
+            names = set(z.namelist())
+            if "AndroidManifest.xml" not in names: raise BuildError("APK lacks AndroidManifest.xml")
+            if not any(n.startswith("classes") and n.endswith(".dex") for n in names): raise BuildError("APK lacks DEX bytecode")
+        aapt = shutil.which("aapt2") or shutil.which("aapt")
+        package = None
+        if aapt:
+            p = subprocess.run([aapt, "dump", "badging", str(apk)], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if p.returncode: raise BuildError(f"aapt validation failed: {p.stderr.strip()}")
+            for line in p.stdout.splitlines():
+                if line.startswith("package:"): package = line.split("name='", 1)[1].split("'", 1)[0]; break
+        if expected_package and package and package != expected_package: raise BuildError(f"package mismatch: {package}")
+        signer = shutil.which("apksigner")
+        if signer:
+            p = subprocess.run([signer, "verify", "--verbose", str(apk)], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if p.returncode: raise BuildError(f"signature verification failed: {p.stderr.strip()}")
+        destination.mkdir(parents=True, exist_ok=True)
+        target = destination / "Launcher3QuickStep.apk"
+        shutil.copy2(apk, target)
+        return {"apk": str(target), "size_bytes": target.stat().st_size,
+                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(), "package": package,
+                "signature": "verified" if signer else "not-checked",
+                "aapt_validation": "verified" if aapt else "structural-only"}
+
+def find_top(start: Path) -> Path:
+    for p in (start, *start.parents):
+        if (p / "build/envsetup.sh").is_file(): return p
+    raise BuildError(f"no Android source root above {start}")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", default=str(PROFILE))
+    sub = parser.add_subparsers(dest="command", required=True)
+    a = sub.add_parser("analyze"); a.add_argument("--top"); a.add_argument("--module-info", default="out/target/product/generic_arm64/module-info.json"); a.add_argument("--java-deps", default="out/soong/module_bp_java_deps.json"); a.add_argument("--cc-deps", default="out/soong/module_bp_cc_deps.json"); a.add_argument("--output", default="out/launcher3quickstep/dependency-graph.json")
+    s = sub.add_parser("sources"); s.add_argument("--manifest", required=True); s.add_argument("--graph", required=True); s.add_argument("--output", default="out/launcher3quickstep/quickstep-manifest.xml"); s.add_argument("--report", default="out/launcher3quickstep/source-report.json")
+    b = sub.add_parser("build"); b.add_argument("--top"); b.add_argument("--lunch", default=os.getenv("LUNCH_TARGET", "aosp_arm64-trunk_staging-eng")); b.add_argument("--manifest"); b.add_argument("--product-out"); b.add_argument("--artifact-dir", default="artifacts/Launcher3QuickStep")
+    args = parser.parse_args()
+    try:
+        profile_path = Path(args.profile).resolve(); profile = load_json(profile_path)
+        if profile.get("target") != "Launcher3QuickStep": raise BuildError("profile target must be Launcher3QuickStep")
+        if args.command == "analyze":
+            top = Path(args.top).resolve() if args.top else find_top(ROOT)
+            graph = DependencyResolver([top / args.module_info, top / args.java_deps, top / args.cc_deps]).resolve(profile["target"])
+            graph["source_root"] = str(top); save_json(Path(args.output), graph)
+            print(f"GRAPH={args.output} MODULES={graph['module_count']} UNRESOLVED={len(graph['unresolved_dependencies'])}")
+        elif args.command == "sources":
+            result = SourceResolver(Path(args.manifest)).resolve(load_json(Path(args.graph)), Path(args.output))
+            save_json(Path(args.report), result); print(json.dumps(result, indent=2))
+        else:
+            top = Path(args.top).resolve() if args.top else find_top(ROOT)
+            env = BuildEnvironment(top, args.lunch)
+            manifest = Path(args.manifest).resolve() if args.manifest else None
+            cache = BuildCache(top).update(BuildCache(top).key(profile_path, manifest))
+            print("BUILD_CACHE=" + cache["cache_status"])
+            env.run('m -j"$(nproc)" Launcher3QuickStep')
+            product_out = args.product_out or env.run("get_build_var PRODUCT_OUT", capture=True)
+            candidates = list(Path(product_out).rglob("Launcher3QuickStep.apk"))
+            if len(candidates) != 1: raise BuildError(f"expected one APK in {product_out}; found {len(candidates)}")
+            result = ArtifactValidator().validate(candidates[0], Path(args.artifact_dir), profile.get("expected_package"))
+            save_json(Path(args.artifact_dir) / "artifact.json", result); print(json.dumps(result, indent=2))
+        return 0
+    except BuildError as exc:
+        print(f"error: {exc}", file=sys.stderr); return 2
+
+if __name__ == "__main__": raise SystemExit(main())
