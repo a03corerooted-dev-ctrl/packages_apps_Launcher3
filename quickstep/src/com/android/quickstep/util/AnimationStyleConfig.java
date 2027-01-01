@@ -50,8 +50,9 @@ public final class AnimationStyleConfig {
         return clamp(LauncherPrefs.TRANSITION_SPRING_STIFFNESS.get(context), 100, 400);
     }
 
+    /** Returns a bounded damping ratio; the UI range maps to 0.5..1.5. */
     public static float getSpringDampingRatio(Context context) {
-        return clamp(LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context), 25, 100) / 50f;
+        return clamp(LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context), 25, 75) / 50f;
     }
 
     public static float getVelocityScale(Context context) {
