@@ -276,8 +276,9 @@ public class RectFSpringAnim extends ReleaseCheck {
             maybeOnEnd();
         });
 
-        float xVelocityPxPerS = velocityPxPerMs.x * 1000;
-        float yVelocityPxPerS = velocityPxPerMs.y * 1000;
+        float velocityScale = AnimationStyleConfig.getVelocityScale(context);
+        float xVelocityPxPerS = velocityPxPerMs.x * 1000 * velocityScale;
+        float yVelocityPxPerS = velocityPxPerMs.y * 1000 * velocityScale;
         float startX = mCurrentCenterX;
         float endX = mTargetRect.centerX();
         float startY = mCurrentY;
@@ -327,7 +328,7 @@ public class RectFSpringAnim extends ReleaseCheck {
                                         .setStiffness(mRectStiffness)
                                         .setDampingRatio(mRectDamping > 0f
                                                 ? mRectDamping : sCachedDampingZ * mDampingScale))
-                        .setStartVelocity(velocityPxPerMs.y * minVisibleChange)
+                        .setStartVelocity(velocityPxPerMs.y * velocityScale * minVisibleChange)
                         .setMaxValue(1f)
                         .setMinimumVisibleChange(minVisibleChange)
                         .addEndListener((animation, canceled, value, velocity) -> {
