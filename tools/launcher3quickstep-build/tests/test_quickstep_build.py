@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "quickstep_build.py"
@@ -80,7 +81,8 @@ class ArtifactValidatorTest(unittest.TestCase):
             with zipfile.ZipFile(apk, "w") as archive:
                 archive.writestr("AndroidManifest.xml", b"manifest")
                 archive.writestr("classes.dex", b"dex")
-            result = BUILD.ArtifactValidator().validate(apk, root / "artifacts", None)
+            with patch.object(BUILD.shutil, "which", return_value=None):
+                result = BUILD.ArtifactValidator().validate(apk, root / "artifacts", None)
             self.assertEqual(Path(result["apk"]).name, "Launcher3QuickStep.apk")
             self.assertEqual(len(result["sha256"]), 64)
 
