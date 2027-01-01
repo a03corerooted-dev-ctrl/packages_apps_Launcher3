@@ -3,11 +3,13 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-LAUNCHER_DIR="$(cd -- "$SCRIPT_DIR/../../.." && pwd -P)"
-BUILD_TOP="$(git -C "$LAUNCHER_DIR" rev-parse --show-toplevel 2>/dev/null || true)"
-
-if [[ -z "$BUILD_TOP" || ! -f "$BUILD_TOP/build/envsetup.sh" ]]; then
-  echo "error: run this script from the Launcher3 checkout inside an initialized Android source tree." >&2
+LAUNCHER_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
+BUILD_TOP="$LAUNCHER_DIR"
+while [[ "$BUILD_TOP" != "/" && ! -f "$BUILD_TOP/build/envsetup.sh" ]]; do
+  BUILD_TOP="$(dirname -- "$BUILD_TOP")"
+done
+if [[ ! -f "$BUILD_TOP/build/envsetup.sh" ]]; then
+  echo "error: no Android source root (build/envsetup.sh) found above $LAUNCHER_DIR" >&2
   exit 2
 fi
 
