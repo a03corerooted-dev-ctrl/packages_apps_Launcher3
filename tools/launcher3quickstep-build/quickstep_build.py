@@ -176,6 +176,27 @@ class ArtifactValidator:
                 "signature": "verified" if signer else "not-checked",
                 "aapt_validation": "verified" if aapt else "structural-only"}
 
+def command_index(args, profile):
+    """Ask Soong to emit dependency indexes without compiling the ROM or APK."""
+    top = Path(args.top).resolve() if args.top else find_top(ROOT)
+    env = BuildEnvironment(top, args.lunch)
+    # These Soong environment switches make the Java/CC dependency singletons
+    # write their module_bp_*_deps.json indexes during graph generation.
+    env.run("SOONG_COLLECT_JAVA_DEPS=true SOONG_COLLECT_CC_DEPS=true m nothing")
+    env.run("m module-info")
+    product_out = Path(env.run("get_build_var PRODUCT_OUT", capture=True))
+    graph = DependencyResolver([
+        product_out / "module-info.json",
+        top / "out/soong/module_bp_java_deps.json",
+        top / "out/soong/module_bp_cc_deps.json",
+    ]).resolve(profile["target"])
+    graph["source_root"] = str(top)
+    graph["product_out"] = str(product_out)
+    output = Path(args.output)
+    save_json(output, graph)
+    print(f"GRAPH={output} MODULES={graph['module_count']} UNRESOLVED={len(graph['unresolved_dependencies'])}")
+    return graph
+
 def find_top(start: Path) -> Path:
     for p in (start, *start.parents):
         if (p / "build/envsetup.sh").is_file(): return p
@@ -185,16 +206,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", default=str(PROFILE))
     sub = parser.add_subparsers(dest="command", required=True)
-    a = sub.add_parser("analyze"); a.add_argument("--top"); a.add_argument("--module-info", default="out/target/product/generic_arm64/module-info.json"); a.add_argument("--java-deps", default="out/soong/module_bp_java_deps.json"); a.add_argument("--cc-deps", default="out/soong/module_bp_cc_deps.json"); a.add_argument("--output", default="out/launcher3quickstep/dependency-graph.json")
+    i = sub.add_parser("index", help="generate Soong dependency indexes without building the APK")
+    i.add_argument("--top"); i.add_argument("--lunch", default=os.getenv("LUNCH_TARGET", "aosp_arm64-trunk_staging-eng")); i.add_argument("--output", default="out/launcher3quickstep/dependency-graph.json")
+    a = sub.add_parser("analyze"); a.add_argument("--top"); a.add_argument("--module-info", required=True); a.add_argument("--java-deps", default="out/soong/module_bp_java_deps.json"); a.add_argument("--cc-deps", default="out/soong/module_bp_cc_deps.json"); a.add_argument("--output", default="out/launcher3quickstep/dependency-graph.json")
     s = sub.add_parser("sources"); s.add_argument("--manifest", required=True); s.add_argument("--graph", required=True); s.add_argument("--output", default="out/launcher3quickstep/quickstep-manifest.xml"); s.add_argument("--report", default="out/launcher3quickstep/source-report.json")
     b = sub.add_parser("build"); b.add_argument("--top"); b.add_argument("--lunch", default=os.getenv("LUNCH_TARGET", "aosp_arm64-trunk_staging-eng")); b.add_argument("--manifest"); b.add_argument("--product-out"); b.add_argument("--artifact-dir", default="artifacts/Launcher3QuickStep")
     args = parser.parse_args()
     try:
         profile_path = Path(args.profile).resolve(); profile = load_json(profile_path)
         if profile.get("target") != "Launcher3QuickStep": raise BuildError("profile target must be Launcher3QuickStep")
-        if args.command == "analyze":
+        if args.command == "index":
+            command_index(args, profile)
+        elif args.command == "analyze":
             top = Path(args.top).resolve() if args.top else find_top(ROOT)
-            graph = DependencyResolver([top / args.module_info, top / args.java_deps, top / args.cc_deps]).resolve(profile["target"])
+            graph = DependencyResolver([Path(args.module_info), top / args.java_deps, top / args.cc_deps]).resolve(profile["target"])
             graph["source_root"] = str(top); save_json(Path(args.output), graph)
             print(f"GRAPH={args.output} MODULES={graph['module_count']} UNRESOLVED={len(graph['unresolved_dependencies'])}")
         elif args.command == "sources":
