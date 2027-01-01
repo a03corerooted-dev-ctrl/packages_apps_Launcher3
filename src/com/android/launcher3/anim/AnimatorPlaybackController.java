@@ -29,6 +29,7 @@ import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.Utilities;
 
 import java.util.ArrayList;
@@ -163,8 +164,12 @@ public class AnimatorPlaybackController implements ValueAnimator.AnimatorUpdateL
                         .setEndValue(goingToEnd ? 1 : 0)
                         .setStartVelocity(velocityProgressPerMs)
                         .setMinimumVisibleChange(distanceInverse)
-                        .setDampingRatio(h.springProperty.mDampingRatio)
-                        .setStiffness(h.springProperty.mStiffness)
+                        .setDampingRatio(boundToRange(h.springProperty.mDampingRatio
+                                * LauncherPrefs.TRANSITION_SPRING_DAMPING.get(context) / 50f,
+                                0.1f, 1.5f))
+                        .setStiffness(boundToRange(h.springProperty.mStiffness
+                                * LauncherPrefs.TRANSITION_SPRING_STIFFNESS.get(context) / 200f,
+                                50f, 10000f))
                         .computeParams();
 
                 long expectedDurationL = s.getDuration();
