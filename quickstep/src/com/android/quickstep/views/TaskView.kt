@@ -222,6 +222,14 @@ constructor(
     protected val lastTouchDownPosition = PointF()
 
     // Derived view properties
+    private var animationScale = 1f
+        set(value) {
+            if (field != value) {
+                field = value
+                applyScale()
+            }
+        }
+
     protected val persistentScale: Float
         /**
          * Returns multiplication of scale that is persistent (e.g. fullscreen and grid), and does
@@ -958,8 +966,9 @@ constructor(
 
     private val animationPreferenceListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "pref_transition_icon_scale") {
-                updateTaskIconScale()
+            if (key == "pref_transition_icon_scale"
+                || key == "pref_transition_task_scale") {
+                updateTaskAppearanceScale()
             }
         }
 
@@ -968,7 +977,7 @@ constructor(
             super.onAttachedToWindow()
             LauncherPrefs.getPrefs(context).registerOnSharedPreferenceChangeListener(
                 animationPreferenceListener)
-            updateTaskIconScale()
+            updateTaskAppearanceScale()
             if (enableRefactorTaskThumbnail()) {
                 // TaskView binds the ViewModel during onBind, and unbinds it in onRecycle. So it
                 // should start listening here.
@@ -1131,11 +1140,18 @@ constructor(
             cancelJobs()
         }
 
-    private fun updateTaskIconScale() {
+    private fun updateTaskAppearanceScale() {
         val iconScale = AnimationStyleConfig.getIconScale(context)
         taskContainers.forEach { container ->
             container.iconView.asView().scaleX = iconScale
             container.iconView.asView().scaleY = iconScale
+        }
+        // Grouped split-task cards keep their native joint geometry. Single-task cards use the
+        // same scale as the remote task surface so the live tile and thumbnail stay aligned.
+        animationScale = if (taskContainers.size > 1) {
+            1f
+        } else {
+            AnimationStyleConfig.getTaskScale(context)
         }
     }
 
@@ -2133,7 +2149,7 @@ constructor(
 
     private fun applyScale() {
         val scale =
-            persistentScale * dismissScale * recentsScale *
+            animationScale * persistentScale * dismissScale * recentsScale *
                 Utilities.mapRange(modalness, 1f, modalScale)
         scaleX = scale
         scaleY = scale
