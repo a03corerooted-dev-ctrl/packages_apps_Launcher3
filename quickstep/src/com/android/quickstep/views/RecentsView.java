@@ -6099,6 +6099,24 @@ public abstract class RecentsView<
         mTransitionCoordinator.release(lease);
     }
 
+    /** Claims remote task-surface transform ownership for a transition controller. */
+    public TransitionCoordinator.Lease claimTransitionLease(TransitionCoordinator.Owner owner) {
+        if (owner == TransitionCoordinator.Owner.GESTURE && mPendingAnimation != null) {
+            mPendingAnimation.createPlaybackController().dispatchOnCancel().dispatchOnEnd();
+        }
+        return mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM, owner);
+    }
+
+    public boolean isTransitionLeaseCurrent(TransitionCoordinator.Lease lease) {
+        return mTransitionCoordinator.isCurrent(lease);
+    }
+
+    public void releaseTransitionLease(TransitionCoordinator.Lease lease) {
+        mTransitionCoordinator.release(lease);
+    }
+
+    /** Clears the existing PendingAnimation. */
     public void clearPendingAnimation() {
         mPendingAnimation = null;
         mTransitionCoordinator.release(mPendingAnimationLease);
