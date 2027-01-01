@@ -29,6 +29,8 @@ public final class AnimationPreviewView extends View {
     private float mTime;
 
     private int mDurationScale = 100;
+    private int mGestureSensitivity = 100;
+    private int mVelocityScale = 100;
     private int mStiffness = 200;
     private int mDamping = 50;
     private int mOffsetX;
@@ -43,9 +45,12 @@ public final class AnimationPreviewView extends View {
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
-    public void setParameters(int durationScale, int stiffness, int damping, int offsetX,
-            int offsetY, int depth, int iconScale, int taskScale, String motionProfile) {
+    public void setParameters(int durationScale, int gestureSensitivity, int velocityScale,
+            int stiffness, int damping, int offsetX, int offsetY, int depth, int iconScale,
+            int taskScale, String motionProfile) {
         mDurationScale = clamp(durationScale, 70, 140);
+        mGestureSensitivity = clamp(gestureSensitivity, 70, 130);
+        mVelocityScale = clamp(velocityScale, 0, 200);
         mStiffness = clamp(stiffness, 100, 400);
         mDamping = clamp(damping, 25, 100);
         mOffsetX = clamp(offsetX, -80, 80);
@@ -80,7 +85,8 @@ public final class AnimationPreviewView extends View {
         if (mAnimator != null) {
             mAnimator.cancel();
         }
-        long duration = Math.round(900f * mDurationScale / 100f);
+        long duration = Math.round(900f * mDurationScale / 100f
+                * 100f / Math.max(50, mGestureSensitivity));
         if ("flow_velocity".equals(mMotionProfile)) {
             duration = Math.round(duration * 0.88f);
         } else if ("balanced".equals(mMotionProfile)) {
@@ -163,7 +169,8 @@ public final class AnimationPreviewView extends View {
 
     private float getResponseProgress(float time) {
         float t = Math.max(0f, Math.min(1f, time));
-        float stiffness = (float) Math.sqrt(mStiffness / 200f);
+        float stiffness = (float) Math.sqrt(mStiffness / 200f)
+                * (0.85f + mVelocityScale / 400f);
         float damping = mDamping / 50f;
         float decay = (float) Math.exp(-damping * 4.2f * t);
         float oscillation = (float) Math.cos(stiffness * 5.2f * t);
