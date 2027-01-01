@@ -769,6 +769,12 @@ public abstract class RecentsView<
     private final TransitionCoordinator mTransitionCoordinator = new TransitionCoordinator();
     @Nullable
     private TransitionCoordinator.Lease mPendingAnimationLease;
+    @Nullable
+    private TransitionCoordinator.Lease mPendingTaskViewLease;
+    @Nullable
+    private TransitionCoordinator.Lease mGestureSurfaceLease;
+    @Nullable
+    private TransitionCoordinator.Lease mGestureTaskViewLease;
 
     @ViewDebug.ExportedProperty(category = "launcher")
     protected float mContentAlpha = 1;
@@ -3925,8 +3931,12 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
+        final TransitionCoordinator.Lease taskViewLease = mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_DISMISS);
         cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
+        mPendingTaskViewLease = taskViewLease;
 
         boolean showAsGrid = showAsGrid();
         int taskCount = getTaskViewCount();
@@ -4040,7 +4050,7 @@ public abstract class RecentsView<
                         END_DISMISS_TRANSLATION_INTERPOLATION_OFFSET, 1);
                 if (mEnableDrawingLiveTile && taskView.isRunningTask()) {
                     anim.addOnFrameCallback(() -> {
-                        if (!mTransitionCoordinator.isCurrent(transitionLease)) {
+                        if (!ownsPendingTransition(transitionLease, taskViewLease)) {
                             return;
                         }
                         runActionOnRemoteHandles(remoteTargetHandle ->
@@ -4654,8 +4664,12 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_DISMISS);
+        final TransitionCoordinator.Lease taskViewLease = mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_DISMISS);
         cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
+        mPendingTaskViewLease = taskViewLease;
         mPendingAnimation = anim;
         mPendingAnimation.addEndListener(isSuccess -> {
             if (!mTransitionCoordinator.isCurrent(transitionLease)) {
@@ -6083,10 +6097,18 @@ public abstract class RecentsView<
                 mTempRect, mContainer.getDeviceProfile(), mTempPointF);
     }
 
+    private boolean ownsPendingTransition(TransitionCoordinator.Lease surfaceLease,
+            TransitionCoordinator.Lease taskViewLease) {
+        return mTransitionCoordinator.isCurrent(surfaceLease)
+                && mTransitionCoordinator.isCurrent(taskViewLease);
+    }
+
     private void finishPendingAnimation(TransitionCoordinator.Lease lease) {
         if (mPendingAnimationLease == lease) {
             mPendingAnimation = null;
             mPendingAnimationLease = null;
+            mTransitionCoordinator.release(mPendingTaskViewLease);
+            mPendingTaskViewLease = null;
         }
         mTransitionCoordinator.release(lease);
     }
@@ -6095,10 +6117,13 @@ public abstract class RecentsView<
     private void cancelPendingAnimation() {
         PendingAnimation pendingAnimation = mPendingAnimation;
         TransitionCoordinator.Lease pendingLease = mPendingAnimationLease;
+        TransitionCoordinator.Lease pendingTaskViewLease = mPendingTaskViewLease;
         mPendingAnimation = null;
         mPendingAnimationLease = null;
-        // A replacement lease is already active, so end callbacks from the old animation are stale.
+        mPendingTaskViewLease = null;
+        // A replacement owner is already active, so callbacks from the old animation are stale.
         mTransitionCoordinator.release(pendingLease);
+        mTransitionCoordinator.release(pendingTaskViewLease);
         if (pendingAnimation != null) {
             pendingAnimation.cancel();
         }
@@ -6115,8 +6140,16 @@ public abstract class RecentsView<
         if (next == null) {
             next = mTransitionCoordinator.claim(channel, owner);
         }
-        if (owner == TransitionCoordinator.Owner.GESTURE && mPendingAnimation != null) {
-            cancelPendingAnimation();
+        if (owner == TransitionCoordinator.Owner.GESTURE) {
+            mGestureSurfaceLease = next;
+            mGestureTaskViewLease = mTransitionCoordinator.claim(
+                    TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM, owner);
+            if (mPendingAnimation != null) {
+                cancelPendingAnimation();
+            }
+        } else {
+            mGestureSurfaceLease = null;
+            mGestureTaskViewLease = null;
         }
         return next;
     }
@@ -6128,11 +6161,20 @@ public abstract class RecentsView<
     }
 
     public boolean isTransitionLeaseCurrent(TransitionCoordinator.Lease lease) {
-        return mTransitionCoordinator.isCurrent(lease);
+        if (!mTransitionCoordinator.isCurrent(lease)) {
+            return false;
+        }
+        return lease != mGestureSurfaceLease
+                || mTransitionCoordinator.isCurrent(mGestureTaskViewLease);
     }
 
     public void releaseTransitionLease(TransitionCoordinator.Lease lease) {
         mTransitionCoordinator.release(lease);
+        if (lease == mGestureSurfaceLease) {
+            mTransitionCoordinator.release(mGestureTaskViewLease);
+            mGestureSurfaceLease = null;
+            mGestureTaskViewLease = null;
+        }
     }
 
     /** Cancels and clears the existing PendingAnimation. */
@@ -6185,8 +6227,12 @@ public abstract class RecentsView<
         final TransitionCoordinator.Lease transitionLease = mTransitionCoordinator.claim(
                 TransitionCoordinator.Channel.TASK_SURFACE_TRANSFORM,
                 TransitionCoordinator.Owner.TASK_LAUNCH);
+        final TransitionCoordinator.Lease taskViewLease = mTransitionCoordinator.claim(
+                TransitionCoordinator.Channel.TASK_VIEW_TRANSFORM,
+                TransitionCoordinator.Owner.TASK_LAUNCH);
         cancelPendingAnimation();
         mPendingAnimationLease = transitionLease;
+        mPendingTaskViewLease = taskViewLease;
         mPendingAnimation = new PendingAnimation(duration);
         mPendingAnimation.add(anim);
         if (taskView.isRunningTask()) {
