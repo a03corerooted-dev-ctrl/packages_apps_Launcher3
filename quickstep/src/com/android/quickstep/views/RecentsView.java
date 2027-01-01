@@ -225,6 +225,7 @@ import com.android.quickstep.recents.data.RecentsRotationStateRepositoryImpl;
 import com.android.quickstep.recents.di.RecentsDependencies;
 import com.android.quickstep.recents.viewmodel.RecentsViewData;
 import com.android.quickstep.recents.viewmodel.RecentsViewModel;
+import com.android.quickstep.util.AnimationStyleConfig;
 import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.AnimUtils;
@@ -4652,6 +4653,8 @@ public abstract class RecentsView<
     }
 
     public PendingAnimation createAllTasksDismissAnimation(long duration) {
+        duration = Math.max(1L, Math.round(
+                duration * AnimationStyleConfig.getDurationScale(getContext())));
         if (FeatureFlags.IS_STUDIO_BUILD && mPendingAnimation != null) {
             throw new IllegalStateException("Another pending animation is still running");
         }
@@ -6195,6 +6198,8 @@ public abstract class RecentsView<
 
     public PendingAnimation createTaskLaunchAnimation(
             TaskView taskView, long duration, Interpolator interpolator) {
+        duration = Math.max(1L, Math.round(
+                duration * AnimationStyleConfig.getDurationScale(getContext())));
         if (FeatureFlags.IS_STUDIO_BUILD && mPendingAnimation != null) {
             throw new IllegalStateException("Another pending animation is still running");
         }
