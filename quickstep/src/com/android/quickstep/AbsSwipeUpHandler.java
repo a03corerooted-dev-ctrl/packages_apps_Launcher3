@@ -806,6 +806,9 @@ public abstract class AbsSwipeUpHandler<
             if (mContinuingLastGesture && mTransitionLease.state != null) {
                 // Restore the last committed progress before the new handler starts writing.
                 mCurrentShift.value = mTransitionLease.state.progress;
+                if (mTransitionDragLength > 0) {
+                    mCurrentDisplacement = mCurrentShift.value * mTransitionDragLength;
+                }
             } else {
                 mRecentsView.updateTransitionState(mTransitionLease,
                         new TransitionCoordinator.TransitionState(
