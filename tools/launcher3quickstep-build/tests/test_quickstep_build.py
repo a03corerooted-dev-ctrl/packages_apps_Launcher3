@@ -64,6 +64,30 @@ class SourceResolverTest(unittest.TestCase):
             self.assertIn("device/launcher", emitted)
             self.assertGreater(result["project_count"], 1)
 
+    def test_rewrites_launcher_project_to_the_build_fork(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / "manifest.xml"
+            manifest.write_text("""<manifest>
+              <remote name="origin" fetch="https://example.invalid"/>
+              <default remote="origin" revision="refs/heads/16.2"/>
+              <project name="upstream/Launcher3" path="packages/apps/Launcher3"/>
+              <project name="platform/build" path="build"/>
+              <project name="platform/prebuilts" path="prebuilts"/>
+            </manifest>""")
+            graph = {"unresolved_dependencies": [], "module_paths": ["packages/apps/Launcher3"],
+                     "source_paths": []}
+            fork = {"path": "packages/apps/Launcher3", "name": "packages_apps_Launcher3",
+                    "remote": "quickstep-fork", "fetch": "https://github.com/a03corerooted-dev-ctrl",
+                    "revision": "refs/heads/16.2-transition-coordination"}
+            output = root / "quickstep.xml"
+            BUILD.SourceResolver(manifest).resolve(graph, output, fork)
+            emitted = output.read_text()
+            self.assertIn('name="packages_apps_Launcher3"', emitted)
+            self.assertIn('remote="quickstep-fork"', emitted)
+            self.assertIn('refs/heads/16.2-transition-coordination', emitted)
+            self.assertNotIn('name="upstream/Launcher3"', emitted)
+
     def test_refuses_unresolved_graph(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
