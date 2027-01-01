@@ -42,6 +42,7 @@ public class PendingAnimation extends AnimatedPropertySetter {
 
     private final ArrayList<Holder> mAnimHolders = new ArrayList<>();
     private final long mDuration;
+    private AnimatorPlaybackController mPlaybackController;
 
     public PendingAnimation(long  duration) {
         mDuration = duration;
@@ -129,6 +130,15 @@ public class PendingAnimation extends AnimatedPropertySetter {
      * Creates a controller for this animation
      */
     public AnimatorPlaybackController createPlaybackController() {
-        return new AnimatorPlaybackController(buildAnim(), mDuration, mAnimHolders);
+        if (mPlaybackController == null) {
+            mPlaybackController = new AnimatorPlaybackController(
+                    buildAnim(), mDuration, mAnimHolders);
+        }
+        return mPlaybackController;
+    }
+
+    /** Cancels the active playback, if any, and dispatches completion callbacks. */
+    public void cancel() {
+        createPlaybackController().cancel();
     }
 }
