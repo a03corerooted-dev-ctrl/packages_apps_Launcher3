@@ -193,24 +193,27 @@ class ArtifactValidator:
                 "aapt_validation": "verified" if aapt else "structural-only"}
 
 def command_index(args, profile):
-    """Ask Soong to emit dependency indexes without compiling the ROM or APK."""
+    """Install the custom Soong graph exporter and materialize the target closure."""
     top = Path(args.top).resolve() if args.top else find_top(ROOT)
     env = BuildEnvironment(top, args.lunch)
-    # These Soong environment switches make the Java/CC dependency singletons
-    # write their module_bp_*_deps.json indexes during graph generation.
-    env.run("SOONG_COLLECT_JAVA_DEPS=true SOONG_COLLECT_CC_DEPS=true m nothing")
-    env.run("m module-info")
-    product_out = Path(env.run("get_build_var PRODUCT_OUT", capture=True))
-    graph = DependencyResolver([
-        product_out / "module-info.json",
-        top / "out/soong/module_bp_java_deps.json",
-        top / "out/soong/module_bp_cc_deps.json",
-    ]).resolve(profile["target"])
+    installer = TOOL_DIR / "install_soong_extension.sh"
+    install = subprocess.run(["bash", str(installer), str(top)], text=True,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if install.returncode:
+        raise BuildError(f"Soong extension installation failed: {(install.stderr or install.stdout).strip()}")
+    print(install.stdout.strip())
+    env.run("LAUNCHER3QUICKSTEP_EXPORT_GRAPH=true m nothing")
+    env.run("LAUNCHER3QUICKSTEP_EXPORT_GRAPH=true m launcher3quickstep-module-graph")
+    graph_path = top / "out/soong/launcher3quickstep/module-graph.json"
+    graph = load_json(graph_path)
+    if graph.get("target") != profile["target"] or not graph.get("target_modules"):
+        raise BuildError(f"custom Soong exporter returned an invalid target graph: {graph_path}")
+    if not graph.get("modules") or not graph.get("module_paths"):
+        raise BuildError("custom Soong graph is empty; refusing to generate a source manifest")
     graph["source_root"] = str(top)
-    graph["product_out"] = str(product_out)
     output = Path(args.output)
     save_json(output, graph)
-    print(f"GRAPH={output} MODULES={graph['module_count']} UNRESOLVED={len(graph['unresolved_dependencies'])}")
+    print(f"GRAPH={output} MODULES={graph['module_count']} SOURCE_PROJECT_PATHS={len(graph['module_paths'])}")
     return graph
 
 def find_top(start: Path) -> Path:
